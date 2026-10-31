@@ -1,39 +1,31 @@
-# Forge Hello World
+# Chronicle
 
-This project contains a Forge app written in Javascript that displays `Hello World!` in a Jira issue panel. 
+See what your team knew when it decided. Chronicle rewinds a Jira ticket, the tickets around it, and the Confluence pages it cites to any moment in its history, and shows who had relevant experience but wasn't in the conversation.
 
-See [developer.atlassian.com/platform/forge/](https://developer.atlassian.com/platform/forge) for documentation and tutorials explaining Forge.
+## What you need
+- Jira Cloud, on a site where you can install apps.
+- Optional: Confluence on the same site, to see cited pages as they read then.
+- Optional: Rovo on the site, for the agent. Without it, everything else still works.
 
-## Requirements
+## Install
+1. Open the install link and choose your site.
+2. Choose Jira, and approve the permissions. To see Confluence pages, install it for Confluence on the same site as well.
 
-See [Set up Forge](https://developer.atlassian.com/platform/forge/set-up-forge/) for instructions to get set up.
+## Try it
+1. Open a ticket with some history: comments, or changes to its fields.
+2. Under the ticket's title, click the apps button, then **Chronicle**. The panel opens on the ticket.
+3. If asked, allow access. Chronicle reads as you, so it only shows what you can already open.
+4. Drag the slider, or use **Earlier** and **Later**, to move through the ticket's history.
+5. If Rovo is on, click **Ask what nobody asked**.
 
-## Quick start
+You can also pick the **Ask the Past** agent in Rovo chat and ask about any ticket on any date.
 
-- Modify your app frontend by editing the `src/frontend/index.jsx` file.
+## What it can and can't know
+- Comments edited after the chosen date are withheld, because Jira doesn't keep their old wording.
+- Linked Confluence pages are found from links written in the ticket's text.
+- "Who wasn't in this conversation" means people who reported, were assigned or commented on related tickets by that date, and who had no part in this ticket by then. It suggests who to ask; it doesn't say anyone was at fault.
+- The rewind covers title, description, status, assignee, reporter, priority, labels, due date, links and comments.
+- Rovo may show today's title and status on ticket chips beside a past answer. The agent's own data stops at the chosen date.
 
-- Modify your app backend by editing the `src/resolvers/index.js` file to define resolver functions. See [Forge resolvers](https://developer.atlassian.com/platform/forge/runtime-reference/custom-ui-resolver/) for documentation on resolver functions.
-
-- Build and deploy your app by running:
-```
-forge deploy
-```
-
-- Install your app in an Atlassian site by running:
-```
-forge install
-```
-
-- Develop your app by running `forge tunnel` to proxy invocations locally:
-```
-forge tunnel
-```
-
-### Notes
-- Use the `forge deploy` command when you want to persist code changes.
-- Use the `forge install` command when you want to install the app on a new site.
-- Once the app is installed on a site, the site picks up the new app changes you deploy without needing to rerun the install command.
-
-## Support
-
-See [Get help](https://developer.atlassian.com/platform/forge/get-help/) for how to get help and provide feedback.
+## Tests
+`node --test test/asof.test.mjs`
