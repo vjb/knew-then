@@ -19,6 +19,6 @@
   },
   "homepage": "https://github.com/vjb/result-radius#readme",
   "devDependencies": {
-    "@forge/cli": "^15.0.0"
+    "@forge/cli": "14.2.0"
   }
 }
