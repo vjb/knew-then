@@ -39,7 +39,7 @@ Target about 2:50. Narration in plain sentences; numbers spelled out where a voi
 
 ## Shots to get right
 - Keep Jira's AI summary closed: it shows later facts.
-- The second Confluence edit and final import come first, so a page can appear in shot 4 once it's real.
+- Story stays Jira only; add one short shot of a different ticket rewinding a real older Confluence page.
 - Record after the installer round, because that account holds admin on this site until then.
 - Remove DESIGN-9 and the test projects from anything in frame.
 - Don't edit what Rovo says. Record several takes and pick a real one.
