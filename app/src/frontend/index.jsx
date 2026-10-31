@@ -33,7 +33,7 @@ const Page = ({ page }) => {
   );
 };
 
-const View = ({ view, asOf, issueKey }) => {
+const View = ({ view, asOf, issueKey, rovoOn }) => {
   const { ticket, related = [], pages = [], absent = [] } = view;
   if (ticket.note || ticket.error) return <SectionMessage appearance="warning"><Text>{ticket.note ?? ticket.error}</Text></SectionMessage>;
   return (
@@ -76,7 +76,8 @@ const View = ({ view, asOf, issueKey }) => {
 
       <Text>Hidden because they came later: {count(ticket.laterChangesHidden, 'change')}, {count(ticket.laterCommentsHidden, 'comment')}.</Text>
 
-      <Inline>
+      {!rovoOn && <Text>Rovo isn't turned on for this site, so the agent is unavailable. Everything above works without it.</Text>}
+      {rovoOn && <Inline>
         <Button
           appearance="primary"
           onClick={() => rovo.open({
@@ -88,7 +89,7 @@ const View = ({ view, asOf, issueKey }) => {
         >
           Ask what nobody asked
         </Button>
-      </Inline>
+      </Inline>}
     </Stack>
   );
 };
@@ -100,6 +101,12 @@ const App = () => {
   const [stop, setStop] = useState(0);
   const [view, setView] = useState(null);
   const [failed, setFailed] = useState(null);
+  const [rovoOn, setRovoOn] = useState(false);
+
+  // Ask once whether this site has Rovo; if the check itself fails, leave the button out.
+  useEffect(() => {
+    rovo.isEnabled().then(setRovoOn).catch(() => setRovoOn(false));
+  }, []);
 
   // Load the slider's stops, and start at the latest one: the ticket as it is now.
   useEffect(() => {
@@ -130,7 +137,7 @@ const App = () => {
         <Text><Strong>As of {day(moments[stop])}</Strong> (moment {stop + 1} of {moments.length})</Text>
         <Range min={0} max={moments.length - 1} step={1} value={stop} onChange={(v) => setStop(Number(v))} />
       </Stack>
-      {view ? <View view={view} asOf={moments[stop]} issueKey={issueKey} /> : <Spinner label="Rewinding" />}
+      {view ? <View view={view} asOf={moments[stop]} issueKey={issueKey} rovoOn={rovoOn} /> : <Spinner label="Rewinding" />}
     </Stack>
   );
 };

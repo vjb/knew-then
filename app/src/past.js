@@ -74,7 +74,7 @@ export const buildContext = async (issueKey, asOf) => {
     }
   }));
   const related = rebuilt.filter((r) => r && !r.note && !r.error);
-  const pages = await Promise.all(pageIdsIn(ticket).map((id) => pageAsOf(id, asOf)));
+  const pages = await Promise.all(pageIdsIn(ticket).map((id) => pageAsOf(id, asOf).catch(() => ({ id, unavailable: `Could not read page ${id}.` }))));
   return { ticket, related, pages, absent: absentPeople(ticket, related), moments: momentsOf(loaded) };
 };
 
