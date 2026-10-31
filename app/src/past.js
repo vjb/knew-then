@@ -1,7 +1,10 @@
-// Fetches a ticket's full history and rebuilds it as of a past date.
-// The agent only ever receives this result, which is what locks it to the past.
+// Fetches a ticket's full history and rebuilds it, and what surrounded it, as of a past date.
+// The agent and the panel only ever receive these results, which is what locks them to the past.
 import api, { route } from '@forge/api';
-import { rebuildAsOf } from './asof';
+import { rebuildAsOf, momentsOf, absentPeople, pageIdsIn, versionAsOf, storageToText } from './asof';
+
+const FIELD_LIST = 'summary,description,status,assignee,reporter,priority,labels,duedate,issuelinks,created';
+const STOP_WORDS = new Set(['with', 'from', 'that', 'this', 'should', 'choice', 'decide', 'decision', 'about', 'what', 'which', 'into']);
 
 // Jira's list endpoints page at different sizes; follow them to the end.
 const readAll = async (makeRoute, listKey) => {
@@ -16,18 +19,78 @@ const readAll = async (makeRoute, listKey) => {
   }
 };
 
-export const getTicketAsOf = async ({ issueKey, asOf }) => {
-  console.log(`get-ticket-as-of called: ${issueKey} ${asOf}`);
-  const res = await api.asApp().requestJira(route`/rest/api/3/issue/${issueKey}?fields=summary,description,status,assignee,priority,labels,duedate,issuelinks,created`);
-  if (!res.ok) return { error: `Could not read ${issueKey} (${res.status}).` };
+const loadTicket = async (issueKey) => {
+  const res = await api.asApp().requestJira(route`/rest/api/3/issue/${issueKey}?fields=${FIELD_LIST}`);
+  if (!res.ok) throw new Error(`Could not read ${issueKey} (${res.status}).`);
   const { key, fields } = await res.json();
+  const [histories, comments] = await Promise.all([
+    readAll((startAt) => route`/rest/api/3/issue/${key}/changelog?startAt=${startAt}&maxResults=100`, 'values'),
+    readAll((startAt) => route`/rest/api/3/issue/${key}/comment?startAt=${startAt}&maxResults=100`, 'comments'),
+  ]);
+  return { key, fields, histories, comments };
+};
+
+// Earlier tickets in the same project sharing words with the summary as it stood then.
+// Jira searches today's text, so this only finds candidates; each is rebuilt before use.
+const findRelatedKeys = async (ticket, asOf) => {
+  const words = [...new Set((ticket.summary ?? '').toLowerCase().match(/[a-z]{4,}/g) ?? [])].filter((w) => !STOP_WORDS.has(w)).slice(0, 4);
+  if (words.length === 0) return [];
+  const [project] = ticket.issueKey.split('-');
+  const jql = `project = "${project}" AND created <= "${asOf.slice(0, 10)}" AND key != "${ticket.issueKey}" AND (${words.map((w) => `text ~ "${w}"`).join(' OR ')}) ORDER BY created DESC`;
+  const res = await api.asApp().requestJira(route`/rest/api/3/search/jql`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ jql, maxResults: 8, fields: ['summary'] }),
+  });
+  if (!res.ok) return [];
+  return (await res.json()).issues.map((i) => i.key);
+};
+
+// A Confluence page as it stood on the date. Works only when the app is also installed in Confluence.
+const pageAsOf = async (id, asOf) => {
+  const res = await api.asApp().requestConfluence(route`/wiki/api/v2/pages/${id}/versions?limit=250`);
+  if (!res.ok) return { id, unavailable: `Could not read page ${id} (${res.status}).` };
+  const { version, laterVersionsHidden } = versionAsOf((await res.json()).results, asOf);
+  if (version === null) return { id, note: 'This page did not exist yet on that date.' };
+  const page = await api.asApp().requestConfluence(route`/wiki/api/v2/pages/${id}?version=${version}&body-format=storage`);
+  if (!page.ok) return { id, unavailable: `Could not read page ${id} (${page.status}).` };
+  const body = await page.json();
+  return { id, title: body.title, version, laterVersionsHidden, text: storageToText(body.body?.storage?.value) };
+};
+
+// One rebuilt ticket plus everything around it on that date.
+export const buildContext = async (issueKey, asOf) => {
+  const loaded = await loadTicket(issueKey);
+  const ticket = rebuildAsOf(loaded, asOf);
+  if (ticket.error || ticket.note) return { ticket };
+  const linkedKeys = ticket.links.map((l) => l.key);
+  const foundKeys = (await findRelatedKeys(ticket, asOf)).filter((k) => !linkedKeys.includes(k));
+  const rebuilt = await Promise.all([...linkedKeys, ...foundKeys].map(async (k) => {
+    try {
+      return rebuildAsOf(await loadTicket(k), asOf);
+    } catch {
+      return null;
+    }
+  }));
+  const related = rebuilt.filter((r) => r && !r.note && !r.error);
+  const pages = await Promise.all(pageIdsIn(ticket).map((id) => pageAsOf(id, asOf)));
+  return { ticket, related, pages, absent: absentPeople(ticket, related), moments: momentsOf(loaded) };
+};
+
+// The two Rovo actions. Failures go back as text so the agent can say what went wrong.
+const guarded = (name, work) => async (input) => {
+  console.log(`${name} called: ${input.issueKey} ${input.asOf}`);
+  if (Number.isNaN(new Date(input.asOf).getTime())) return { error: 'That date could not be read.' };
   try {
-    const [histories, comments] = await Promise.all([
-      readAll((startAt) => route`/rest/api/3/issue/${key}/changelog?startAt=${startAt}&maxResults=100`, 'values'),
-      readAll((startAt) => route`/rest/api/3/issue/${key}/comment?startAt=${startAt}&maxResults=100`, 'comments'),
-    ]);
-    return rebuildAsOf({ key, fields, histories, comments }, asOf);
+    return await work(input);
   } catch (e) {
-    return { error: `Could not read the history of ${key} (${e.message}).` };
+    return { error: e.message };
   }
 };
+
+export const getTicketAsOf = guarded('get-ticket-as-of', async ({ issueKey, asOf }) => rebuildAsOf(await loadTicket(issueKey), asOf));
+
+export const getDecisionContext = guarded('get-decision-context', ({ issueKey, asOf }) => buildContext(issueKey, asOf));
+
+// The slider's stops for the panel.
+export const getMoments = async (issueKey) => momentsOf(await loadTicket(issueKey));

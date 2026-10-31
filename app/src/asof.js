@@ -1,15 +1,16 @@
 // Rebuilds a ticket as it stood on a past date by undoing later changes, newest first.
 // Pure, so it can be tested without Jira. Nothing dated after `when` may reach the result.
 
-const FIELDS = { summary: 'summary', description: 'description', status: 'status', assignee: 'assignee', priority: 'priority', labels: 'labels', duedate: 'dueDate' };
+const FIELDS = { summary: 'summary', description: 'description', status: 'status', assignee: 'assignee', reporter: 'reporter', priority: 'priority', labels: 'labels' };
 
 // Plain text from Jira's document format. Change history stores old values as plain text.
 export const docToText = (node) => {
   if (!node) return null;
   if (typeof node === 'string') return node;
-  if (node.type === 'text') return node.text;
+  if (node.type === 'text') return node.marks?.find((m) => m.type === 'link') ? `${node.text} (${node.marks.find((m) => m.type === 'link').attrs.href})` : node.text;
   if (node.type === 'hardBreak') return '\n';
   if (node.type === 'mention') return node.attrs?.text ?? '';
+  if (node.type === 'inlineCard') return node.attrs?.url ?? '';
   const inner = (node.content ?? []).map(docToText).join('');
   return ['paragraph', 'heading', 'listItem'].includes(node.type) ? `${inner}\n` : inner;
 };
@@ -19,18 +20,39 @@ const current = (fields) => ({
   description: docToText(fields.description)?.trim() ?? null,
   status: fields.status?.name ?? null,
   assignee: fields.assignee?.displayName ?? null,
+  reporter: fields.reporter?.displayName ?? null,
   priority: fields.priority?.name ?? null,
   labels: (fields.labels ?? []).join(' ') || null,
   dueDate: fields.duedate ?? null,
 });
 
-const currentLinks = (fields) => {
+const relationFrom = (text, key) => (text ?? '').replace(/^This (issue|work item) /, '').replace(new RegExp(`\\s*${key}$`), '');
+
+// A link's state on a date is set by its last recorded event up to that date.
+// A link with no events at all has unknown timing, so it stays.
+const linksAsOf = (fields, histories, when) => {
+  const events = new Map();
+  for (const h of [...histories].sort((a, b) => new Date(a.created) - new Date(b.created))) {
+    for (const item of h.items) {
+      if (item.field !== 'Link') continue;
+      const key = item.to ?? item.from;
+      if (!key) continue;
+      if (!events.has(key)) events.set(key, []);
+      events.get(key).push({ at: new Date(h.created), added: Boolean(item.to), relation: relationFrom(item.to ? item.toString : item.fromString, key) });
+    }
+  }
   const links = new Map();
   for (const l of fields.issuelinks ?? []) {
     const other = l.outwardIssue ?? l.inwardIssue;
-    links.set(other.key, { key: other.key, relation: l.outwardIssue ? l.type.outward : l.type.inward });
+    if (!events.has(other.key)) links.set(other.key, { key: other.key, relation: l.outwardIssue ? l.type.outward : l.type.inward });
   }
-  return links;
+  for (const [key, list] of events) {
+    const last = list.filter((e) => e.at <= when).pop();
+    // Nothing yet by this date: if the first event is a removal, the link was there before it.
+    const standing = last ?? (list[0].added ? null : { ...list[0], added: true });
+    if (standing?.added) links.set(key, { key, relation: standing.relation });
+  }
+  return [...links.values()];
 };
 
 export const rebuildAsOf = ({ key, fields, histories, comments }, asOf) => {
@@ -39,17 +61,13 @@ export const rebuildAsOf = ({ key, fields, histories, comments }, asOf) => {
   if (new Date(fields.created) > when) return { issueKey: key, asOf, note: 'This ticket did not exist yet on that date.' };
 
   const state = current(fields);
-  const links = currentLinks(fields);
   const later = histories
     .filter((h) => new Date(h.created) > when)
     .sort((a, b) => new Date(b.created) - new Date(a.created));
 
   for (const h of later) {
     for (const item of h.items) {
-      if (item.field === 'Link') {
-        if (item.to) links.delete(item.to);
-        if (item.from) links.set(item.from, { key: item.from, relation: (item.fromString ?? '').replace(/^This (issue|work item) /, '').replace(new RegExp(`\\s*${item.from}$`), '') });
-      } else if (item.field === 'duedate') {
+      if (item.field === 'duedate') {
         // fromString carries a time ("2023-08-22 00:00:00.0"); from is the plain date.
         state.dueDate = item.from || null;
       } else if (FIELDS[item.field]) {
@@ -62,10 +80,11 @@ export const rebuildAsOf = ({ key, fields, histories, comments }, asOf) => {
   return {
     issueKey: key,
     asOf,
+    created: fields.created,
     ...state,
-    links: [...links.values()],
+    links: linksAsOf(fields, histories, when),
     comments: visible.map((c) => {
-      const base = { author: c.author?.displayName ?? 'Unknown', created: c.created };
+      const base = { author: c.author?.displayName ?? 'Unknown', isPerson: c.author?.accountType === 'atlassian', created: c.created };
       // Jira keeps no old comment text, so a later edit means we can't know what it said then.
       return new Date(c.updated) > when
         ? { ...base, withheld: 'Edited after this date; the wording on this date is not known.' }
@@ -75,3 +94,49 @@ export const rebuildAsOf = ({ key, fields, histories, comments }, asOf) => {
     laterCommentsHidden: comments.length - visible.length,
   };
 };
+
+// The dates something happened on a ticket: the stops on the panel's slider.
+export const momentsOf = ({ fields, histories, comments }) => {
+  const stops = [fields.created, ...comments.map((c) => c.created), ...histories.map((h) => h.created)];
+  return [...new Set(stops.map((d) => new Date(d).toISOString()))].sort();
+};
+
+// Who took part in a rebuilt ticket: its reporter, assignee and people who commented.
+const peopleOn = (t) => {
+  const named = [t.reporter, t.assignee].filter(Boolean);
+  const commenters = (t.comments ?? []).filter((c) => c.isPerson).map((c) => c.author);
+  return new Set([...named, ...commenters]);
+};
+
+// People active on related tickets by that date who had no part in the decision ticket by then.
+export const absentPeople = (ticket, related) => {
+  const here = peopleOn(ticket);
+  const absent = new Map();
+  for (const r of related) {
+    for (const name of peopleOn(r)) {
+      if (here.has(name)) continue;
+      if (!absent.has(name)) absent.set(name, []);
+      absent.get(name).push(r.issueKey);
+    }
+  }
+  return [...absent].map(([name, tickets]) => ({ name, tickets })).sort((a, b) => b.tickets.length - a.tickets.length);
+};
+
+// Confluence page IDs written into a rebuilt ticket's text, so a page cited later can't appear early.
+export const pageIdsIn = (ticket) => {
+  const text = [ticket.description, ...(ticket.comments ?? []).map((c) => c.text)].filter(Boolean).join(' ');
+  return [...new Set([...text.matchAll(/\/pages\/(?:viewpage\.action\?pageId=)?(\d+)/g)].map((m) => m[1]))];
+};
+
+// The page version in force on a date; versions are { number, createdAt }.
+export const versionAsOf = (versions, asOf) => {
+  const when = new Date(asOf);
+  const standing = versions.filter((v) => new Date(v.createdAt) <= when).sort((a, b) => a.number - b.number);
+  return { version: standing.pop()?.number ?? null, laterVersionsHidden: versions.filter((v) => new Date(v.createdAt) > when).length };
+};
+
+export const storageToText = (html) => (html ?? '')
+  .replace(/<\/(p|h\d|li|tr)>/g, '\n')
+  .replace(/<[^>]+>/g, '')
+  .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+  .trim();

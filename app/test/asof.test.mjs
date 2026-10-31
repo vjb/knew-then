@@ -8,7 +8,7 @@ import { join } from 'node:path';
 const dir = mkdtempSync(join(tmpdir(), 'asof-'));
 const file = join(dir, 'asof.mjs');
 writeFileSync(file, readFileSync(new URL('../src/asof.js', import.meta.url)));
-const { rebuildAsOf, docToText } = await import(`file://${file.replace(/\\/g, '/')}`);
+const { rebuildAsOf, docToText, momentsOf, absentPeople, pageIdsIn, versionAsOf, storageToText } = await import(`file://${file.replace(/\\/g, '/')}`);
 
 const doc = (text) => ({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] });
 
@@ -101,4 +101,57 @@ test('an old due date comes back as a plain date, as real Jira history stores it
 test('document text', () => {
   assert.equal(docToText(null), null);
   assert.equal(docToText(doc('hi')).trim(), 'hi');
+});
+
+test('a link is dated by its first event, even when an import later stamps it again', () => {
+  const imported = { ...ticket, fields: { ...ticket.fields, issuelinks: [{ type: { outward: 'relates to', inward: 'relates to' }, outwardIssue: { key: 'T-9' } }] }, histories: [
+    { created: '2026-01-15T00:00:00Z', items: [{ field: 'Link', to: 'T-9', toString: 'This work item relates to T-9' }] },
+    { created: '2026-10-31T00:00:00Z', items: [{ field: 'Link', to: 'T-9', toString: 'This work item relates to T-9' }] },
+  ] };
+  assert.deepEqual(rebuildAsOf(imported, '2026-01-10T00:00:00Z').links, []);
+  assert.deepEqual(rebuildAsOf(imported, '2026-02-01T00:00:00Z').links, [{ key: 'T-9', relation: 'relates to' }]);
+});
+
+test('a link removed later is back on the earlier date, and gone after', () => {
+  const removed = { ...ticket, fields: { ...ticket.fields, issuelinks: [] }, histories: [
+    { created: '2026-01-02T00:00:00Z', items: [{ field: 'Link', to: 'T-8', toString: 'This work item blocks T-8' }] },
+    { created: '2026-02-01T00:00:00Z', items: [{ field: 'Link', from: 'T-8', fromString: 'This work item blocks T-8' }] },
+  ] };
+  assert.equal(rebuildAsOf(removed, '2026-01-10T00:00:00Z').links[0].relation, 'blocks');
+  assert.deepEqual(rebuildAsOf(removed, '2026-03-01T00:00:00Z').links, []);
+});
+
+test('a link with no recorded events stays, since its timing is unknown', () => {
+  const noEvents = { ...ticket, histories: [] };
+  assert.deepEqual(rebuildAsOf(noEvents, '2026-01-10T00:00:00Z').links, [{ key: 'T-3', relation: 'blocks' }]);
+});
+
+test('moments are unique and in order', () => {
+  const m = momentsOf(ticket);
+  assert.equal(m[0], '2026-01-01T00:00:00.000Z');
+  assert.deepEqual(m, [...new Set(m)].sort());
+});
+
+test('absent people: on related tickets by then, not on this one', () => {
+  const here = { reporter: 'Ana', assignee: null, comments: [{ author: 'Bo', isPerson: true }] };
+  const related = [
+    { issueKey: 'R-1', reporter: 'Ana', assignee: 'Di', comments: [{ author: 'Ed', isPerson: true }, { author: 'Automation', isPerson: false }] },
+    { issueKey: 'R-2', reporter: 'Di', comments: [{ author: 'Bo', isPerson: true }] },
+  ];
+  assert.deepEqual(absentPeople(here, related), [{ name: 'Di', tickets: ['R-1', 'R-2'] }, { name: 'Ed', tickets: ['R-1'] }]);
+});
+
+test('a page counts only if cited in text standing on that date', () => {
+  const r = { description: 'See https://x.atlassian.net/wiki/spaces/A/pages/123/Title', comments: [{ text: 'and /wiki/pages/viewpage.action?pageId=456' }, { withheld: 'x' }] };
+  assert.deepEqual(pageIdsIn(r), ['123', '456']);
+});
+
+test('the page version standing on a date', () => {
+  const v = [{ number: 1, createdAt: '2026-01-01T00:00:00Z' }, { number: 2, createdAt: '2026-02-01T00:00:00Z' }, { number: 3, createdAt: '2026-03-01T00:00:00Z' }];
+  assert.deepEqual(versionAsOf(v, '2026-02-15T00:00:00Z'), { version: 2, laterVersionsHidden: 1 });
+  assert.deepEqual(versionAsOf(v, '2025-01-01T00:00:00Z'), { version: null, laterVersionsHidden: 3 });
+});
+
+test('page text', () => {
+  assert.equal(storageToText('<p>A &amp; B</p><p>C</p>'), 'A & B\nC');
 });

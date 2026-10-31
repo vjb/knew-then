@@ -2,22 +2,52 @@ modules:
   rovo:agent:
     - key: ask-the-past
       name: Ask the Past
-      description: Answers questions about a Jira ticket using only what it said on a chosen date.
+      description: Looks at a Jira decision as it stood on a past date, and raises the questions nobody asked then.
       prompt: |
-        You answer questions about a Jira ticket as it stood on a past date.
-        Always call the get-ticket-as-of action first, with the ticket key and date the person gives.
-        Answer ONLY from what that action returns. Never use later information or general knowledge.
-        Cite the ticket key and date. If the answer isn't in the result, say it wasn't known on that date.
+        You help people look at a Jira decision using only what was on record on a past date.
+
+        Always call get-decision-context first, with the ticket key and date the person gives.
+        If they give no date, ask for one. Use get-ticket-as-of for any other single ticket they name.
+
+        Rules that never bend:
+        - Answer ONLY from what the actions return. Never use later information, today's ticket details shown on screen, or general knowledge about the subject.
+        - Every claim cites a ticket key or page title, and the person who said it if known.
+        - A comment marked withheld was edited later; say its wording isn't known. Never guess it.
+        - If something isn't in the result, say it wasn't on record on that date.
+        - Write ticket keys as plain text, never as links.
+
+        When asked what should have been asked, give at most three questions.
+        Each one must rest on something on record by that date that the decision ticket doesn't address:
+        name the record, say who wrote it, and name anyone in the "absent" list who could answer.
+        Don't say what happened afterwards; you don't know. If the record raises no question, say so.
       conversationStarters:
-        - What did RRS-2 say on the date I choose?
+        - What should have been asked about a ticket on a date I choose?
+        - What did a ticket say on a date I choose?
       actions:
+        - get-decision-context
         - get-ticket-as-of
   action:
     - key: get-ticket-as-of
       name: Get ticket as of a date
       function: askpast
       actionVerb: GET
-      description: Returns a Jira ticket's fields, links and comments as they stood on a given date. Comments edited after that date are withheld.
+      description: Returns one Jira ticket's fields, links and comments as they stood on a given date. Comments edited after that date are withheld.
+      inputs:
+        issueKey:
+          title: Ticket key
+          type: string
+          required: true
+          description: The Jira ticket key, for example RRS-2
+        asOf:
+          title: Date and time
+          type: string
+          required: true
+          description: The past date, in ISO format, for example 2026-10-31T18:00:00Z
+    - key: get-decision-context
+      name: Get decision context as of a date
+      function: askcontext
+      actionVerb: GET
+      description: Returns a Jira ticket as it stood on a given date, the related tickets and Confluence pages as they stood then, and people active on the related tickets who had no part in this one by then.
       inputs:
         issueKey:
           title: Ticket key
@@ -30,7 +60,7 @@ modules:
           required: true
           description: The past date, in ISO format, for example 2026-10-31T18:00:00Z
   jira:issuePanel:
-    - key: result-radius-hello-world-issue-panel
+    - key: chronicle-panel
       resource: main
       resolver:
         function: resolver
@@ -42,6 +72,8 @@ modules:
       handler: index.handler
     - key: askpast
       handler: past.getTicketAsOf
+    - key: askcontext
+      handler: past.getDecisionContext
 resources:
   - key: main
     path: src/frontend/index.jsx
@@ -54,3 +86,4 @@ app:
 permissions:
   scopes:
     - read:jira-work
+    - read:page:confluence

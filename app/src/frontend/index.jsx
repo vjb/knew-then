@@ -1,17 +1,136 @@
 import React, { useEffect, useState } from 'react';
-import ForgeReconciler, { Text } from '@forge/react';
-import { invoke } from '@forge/bridge';
+import ForgeReconciler, { Button, Heading, Inline, Lozenge, Range, SectionMessage, Spinner, Stack, Strong, Text, useProductContext } from '@forge/react';
+import { invoke, rovo } from '@forge/bridge';
+
+const day = (iso) => new Date(iso).toISOString().slice(0, 10);
+
+// One rebuilt linked or related ticket, in a line or two.
+const RelatedTicket = ({ ticket }) => (
+  <Stack space="space.050">
+    <Inline space="space.100" alignBlock="center">
+      <Strong>{ticket.issueKey}</Strong>
+      <Lozenge>{ticket.status ?? 'No status'}</Lozenge>
+      <Text>{ticket.summary}</Text>
+    </Inline>
+    {ticket.comments.filter((c) => c.text).slice(-1).map((c) => (
+      <Text key={c.created}>{c.author}: "{c.text}"</Text>
+    ))}
+  </Stack>
+);
+
+const Page = ({ page }) => {
+  if (page.unavailable || page.note) return <Text>Page {page.id}: {page.unavailable ?? page.note}</Text>;
+  return (
+    <Stack space="space.050">
+      <Inline space="space.100" alignBlock="center">
+        <Strong>{page.title}</Strong>
+        <Lozenge>version {page.version}</Lozenge>
+        {page.laterVersionsHidden > 0 && <Text>{page.laterVersionsHidden} later hidden</Text>}
+      </Inline>
+      <Text>{page.text.slice(0, 400)}</Text>
+    </Stack>
+  );
+};
+
+const View = ({ view, asOf, issueKey }) => {
+  const { ticket, related = [], pages = [], absent = [] } = view;
+  if (ticket.note || ticket.error) return <SectionMessage appearance="warning"><Text>{ticket.note ?? ticket.error}</Text></SectionMessage>;
+  return (
+    <Stack space="space.200">
+      <Stack space="space.050">
+        <Heading size="small">{ticket.summary}</Heading>
+        <Inline space="space.100" alignBlock="center">
+          <Lozenge appearance="inprogress">{ticket.status ?? 'No status'}</Lozenge>
+          <Text>{ticket.assignee ? `Assigned to ${ticket.assignee}` : 'Unassigned'}</Text>
+        </Inline>
+        {ticket.description && <Text>{ticket.description}</Text>}
+      </Stack>
+
+      {ticket.comments.length > 0 && (
+        <Stack space="space.050">
+          <Heading size="xsmall">Said by then</Heading>
+          {ticket.comments.map((c) => <Text key={c.created}>{c.author}, {day(c.created)}: {c.text ?? c.withheld}</Text>)}
+        </Stack>
+      )}
+
+      {absent.length > 0 && (
+        <SectionMessage appearance="warning" title="Not in this conversation">
+          {absent.map((p) => <Text key={p.name}><Strong>{p.name}</Strong> worked on {p.tickets.join(', ')}</Text>)}
+        </SectionMessage>
+      )}
+
+      {related.length > 0 && (
+        <Stack space="space.100">
+          <Heading size="xsmall">Already on record</Heading>
+          {related.map((r) => <RelatedTicket key={r.issueKey} ticket={r} />)}
+        </Stack>
+      )}
+
+      {pages.length > 0 && (
+        <Stack space="space.100">
+          <Heading size="xsmall">Pages as they read then</Heading>
+          {pages.map((p) => <Page key={p.id} page={p} />)}
+        </Stack>
+      )}
+
+      <Text>Hidden because they came later: {ticket.laterChangesHidden} changes, {ticket.laterCommentsHidden} comments.</Text>
+
+      <Inline>
+        <Button
+          appearance="primary"
+          onClick={() => rovo.open({
+            type: 'forge',
+            agentName: 'Ask the Past',
+            agentKey: 'ask-the-past',
+            prompt: `What should have been asked about ${issueKey} on ${asOf}, knowing only what was on record then?`,
+          })}
+        >
+          Ask what nobody asked
+        </Button>
+      </Inline>
+    </Stack>
+  );
+};
 
 const App = () => {
-  const [data, setData] = useState(null);
+  const context = useProductContext();
+  const issueKey = context?.extension?.issue?.key;
+  const [moments, setMoments] = useState(null);
+  const [stop, setStop] = useState(0);
+  const [view, setView] = useState(null);
+  const [failed, setFailed] = useState(null);
+
+  // Load the slider's stops, and start at the latest one: the ticket as it is now.
   useEffect(() => {
-    invoke('getText', { example: 'my-invoke-variable' }).then(setData);
-  }, []);
+    if (!issueKey) return;
+    invoke('getMoments', { issueKey }).then((m) => {
+      setMoments(m);
+      setStop(m.length - 1);
+    }).catch((e) => setFailed(e.message));
+  }, [issueKey]);
+
+  // Rebuild whenever the slider lands on a new stop. The check drops answers to older requests.
+  useEffect(() => {
+    if (!moments) return undefined;
+    let live = true;
+    setView(null);
+    invoke('getView', { issueKey, asOf: moments[stop] })
+      .then((v) => { if (live) setView(v); })
+      .catch((e) => { if (live) setFailed(e.message); });
+    return () => { live = false; };
+  }, [moments, stop, issueKey]);
+
+  if (failed) return <SectionMessage appearance="error"><Text>{failed}</Text></SectionMessage>;
+  if (!moments) return <Spinner label="Reading the history" />;
+
   return (
-    <>
-      <Text>Hello world!</Text>
-      <Text>{data ? data : 'Loading...'}</Text>
-    </>
+    <Stack space="space.200">
+      <Stack space="space.050">
+        <Text><Strong>As of {day(moments[stop])}</Strong> (moment {stop + 1} of {moments.length})</Text>
+        <Range min={0} max={moments.length - 1} step={1} value={stop} onChange={(v) => setStop(Number(v))} />
+      </Stack>
+      {view ? <View view={view} asOf={moments[stop]} issueKey={issueKey} /> : <Spinner label="Rewinding" />}
+    </Stack>
   );
 };
 
