@@ -1,4 +1,9 @@
 modules:
+  jira:workflowValidator:
+    - key: rr-gate
+      name: Result Radius gate
+      description: Blocks a decision that depends on a flagged result.
+      function: gate
   jira:issuePanel:
     - key: result-radius-hello-world-issue-panel
       resource: main
@@ -10,6 +15,8 @@ modules:
   function:
     - key: resolver
       handler: index.handler
+    - key: gate
+      handler: index.gate
 resources:
   - key: main
     path: src/frontend/index.jsx
@@ -19,3 +26,6 @@ app:
     memoryMB: 256
     architecture: arm64
   id: ari:cloud:ecosystem::app/e6031c15-e925-496d-857b-5ebd208b1c18
+permissions:
+  scopes:
+    - read:jira-work
