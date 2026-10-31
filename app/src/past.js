@@ -75,7 +75,8 @@ export const buildContext = async (issueKey, asOf) => {
   }));
   const related = rebuilt.filter((r) => r && !r.note && !r.error);
   const pages = await Promise.all(pageIdsIn(ticket).map((id) => pageAsOf(id, asOf).catch(() => ({ id, unavailable: `Could not read page ${id}.` }))));
-  return { ticket, related, pages, absent: absentPeople(ticket, related), moments: momentsOf(loaded) };
+  // No moments here: they list later events, and this also goes to the agent.
+  return { ticket, related, pages, absent: absentPeople(ticket, related) };
 };
 
 // The two Rovo actions. Failures go back as text so the agent can say what went wrong.

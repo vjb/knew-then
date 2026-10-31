@@ -126,10 +126,27 @@ test('a link with no recorded events stays, since its timing is unknown', () => 
   assert.deepEqual(rebuildAsOf(noEvents, '2026-01-10T00:00:00Z').links, [{ key: 'T-3', relation: 'blocks' }]);
 });
 
-test('moments are unique and in order', () => {
-  const m = momentsOf(ticket);
-  assert.equal(m[0], '2026-01-01T00:00:00.000Z');
-  assert.deepEqual(m, [...new Set(m)].sort());
+test('moments are labelled and in order, and imported history names nobody', () => {
+  const m = momentsOf({ ...ticket, histories: [
+    { created: '2026-02-10T00:00:00Z', author: { accountType: 'unknown', displayName: 'User known' }, items: [{ field: 'status' }] },
+    { created: '2026-02-11T00:00:00Z', author: { accountType: 'atlassian', displayName: 'Sam' }, items: [{ field: 'summary' }, { field: 'Rank' }] },
+    { created: '2026-02-12T00:00:00Z', items: [{ field: 'Rank' }] },
+  ] });
+  assert.equal(m[0].label, 'Ticket created');
+  assert.deepEqual(m.map((x) => x.at), [...m.map((x) => x.at)].sort());
+  assert.ok(m.some((x) => x.label === 'Changed status'));
+  assert.ok(m.some((x) => x.label === 'Sam changed title'));
+  assert.ok(!m.some((x) => x.at.startsWith('2026-02-12')));
+  assert.ok(m.some((x) => x.label === 'Ana commented'));
+});
+
+test('a link recorded twice makes one stop, at its first date', () => {
+  const m = momentsOf({ ...ticket, comments: [], histories: [
+    { created: '2026-10-31T00:00:00Z', author: { accountType: 'atlassian', displayName: 'Importer' }, items: [{ field: 'Link', to: 'T-9' }] },
+    { created: '2026-01-15T00:00:00Z', items: [{ field: 'Link', to: 'T-9' }] },
+  ] });
+  assert.ok(m.some((x) => x.at.startsWith('2026-01-15')));
+  assert.ok(!m.some((x) => x.at.startsWith('2026-10-31')));
 });
 
 test('absent people: on related tickets by then, not on this one', () => {

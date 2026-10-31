@@ -98,10 +98,34 @@ export const rebuildAsOf = ({ key, fields, histories, comments }, asOf) => {
   };
 };
 
-// The dates something happened on a ticket: the stops on the panel's slider.
+// What happened on a ticket and when: the stops on the panel's slider, each with a short label.
+// For the panel only. It lists later events, so it must never go to the agent.
+const FIELD_WORDS = { summary: 'title', description: 'description', status: 'status', assignee: 'assignee', priority: 'priority', Link: 'links', labels: 'labels', duedate: 'due date' };
+
 export const momentsOf = ({ fields, histories, comments }) => {
-  const stops = [fields.created, ...comments.map((c) => c.created), ...histories.map((h) => h.created)];
-  return [...new Set(stops.map((d) => new Date(d).toISOString()))].sort();
+  const stops = new Map();
+  const add = (at, label) => {
+    const key = new Date(at).toISOString();
+    stops.set(key, stops.has(key) ? `${stops.get(key)}; ${label}` : label);
+  };
+  add(fields.created, 'Ticket created');
+  for (const c of comments) add(c.created, `${c.author?.displayName ?? 'Someone'} commented`);
+  // An import can record a link that was already there, which isn't an event, so it gets no stop.
+  const linked = new Set();
+  const isRepeat = (i) => {
+    if (i.field !== 'Link' || !i.to) return false;
+    if (linked.has(i.to)) return true;
+    linked.add(i.to);
+    return false;
+  };
+  for (const h of [...histories].sort((x, y) => new Date(x.created) - new Date(y.created))) {
+    const words = [...new Set(h.items.filter((i) => !isRepeat(i)).map((i) => FIELD_WORDS[i.field]).filter(Boolean))];
+    if (words.length === 0) continue;
+    // Imported history has no real author, so name a person only when there is one.
+    const who = h.author?.accountType === 'atlassian' ? `${h.author.displayName} changed` : 'Changed';
+    add(h.created, `${who} ${words.join(', ')}`);
+  }
+  return [...stops].map(([at, label]) => ({ at, label })).sort((x, y) => x.at.localeCompare(y.at));
 };
 
 // Who took part in a rebuilt ticket: its reporter, assignee and people who commented.

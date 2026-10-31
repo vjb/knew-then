@@ -3,6 +3,7 @@ import ForgeReconciler, { Button, Heading, Inline, Lozenge, Range, SectionMessag
 import { invoke, rovo } from '@forge/bridge';
 
 const day = (iso) => new Date(iso).toISOString().slice(0, 10);
+const longDay = (iso) => new Date(iso).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
 const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 // One rebuilt linked or related ticket, in a line or two.
@@ -39,7 +40,7 @@ const View = ({ view, asOf, issueKey, rovoOn }) => {
   return (
     <Stack space="space.200">
       <Stack space="space.050">
-        <Heading size="small">{ticket.summary}</Heading>
+        <Heading size="small">{ticket.issueKey}: {ticket.summary}</Heading>
         <Inline space="space.100" alignBlock="center">
           <Lozenge appearance="inprogress">{ticket.status ?? 'No status'}</Lozenge>
           <Text>{ticket.assignee ? `Assigned to ${ticket.assignee}` : 'Unassigned'}</Text>
@@ -55,14 +56,14 @@ const View = ({ view, asOf, issueKey, rovoOn }) => {
       )}
 
       {absent.length > 0 && (
-        <SectionMessage appearance="warning" title="Not in this conversation">
+        <SectionMessage appearance="warning" title="Who wasn't in this conversation">
           {absent.map((p) => <Text key={p.name}><Strong>{p.name}</Strong> worked on {p.tickets.join(', ')}</Text>)}
         </SectionMessage>
       )}
 
       {related.length > 0 && (
         <Stack space="space.100">
-          <Heading size="xsmall">Already on record</Heading>
+          <Heading size="xsmall">Already on record elsewhere</Heading>
           {related.map((r) => <RelatedTicket key={r.issueKey} ticket={r} />)}
         </Stack>
       )}
@@ -122,7 +123,7 @@ const App = () => {
     if (!moments) return undefined;
     let live = true;
     setView(null);
-    invoke('getView', { issueKey, asOf: moments[stop] })
+    invoke('getView', { issueKey, asOf: moments[stop].at })
       .then((v) => { if (live) setView(v); })
       .catch((e) => { if (live) setFailed(e.message); });
     return () => { live = false; };
@@ -133,11 +134,16 @@ const App = () => {
 
   return (
     <Stack space="space.200">
-      <Stack space="space.050">
-        <Text><Strong>As of {day(moments[stop])}</Strong> (moment {stop + 1} of {moments.length})</Text>
-        <Range min={0} max={moments.length - 1} step={1} value={stop} onChange={(v) => setStop(Number(v))} />
+      <Stack space="space.100">
+        <Heading size="medium">{stop === moments.length - 1 ? `Today's record` : `What was known on ${longDay(moments[stop].at)}`}</Heading>
+        <Text>{moments[stop].label} ({day(moments[stop].at)}). Moment {stop + 1} of {moments.length}.</Text>
+        <Range label="Moment in this ticket's history" min={0} max={moments.length - 1} step={1} value={stop} onChange={(v) => setStop(Number(v))} />
+        <Inline space="space.100">
+          <Button isDisabled={stop === 0} onClick={() => setStop(stop - 1)}>Earlier</Button>
+          <Button isDisabled={stop === moments.length - 1} onClick={() => setStop(stop + 1)}>Later</Button>
+        </Inline>
       </Stack>
-      {view ? <View view={view} asOf={moments[stop]} issueKey={issueKey} rovoOn={rovoOn} /> : <Spinner label="Rewinding" />}
+      {view ? <View view={view} asOf={moments[stop].at} issueKey={issueKey} rovoOn={rovoOn} /> : <Spinner label="Rewinding" />}
     </Stack>
   );
 };
