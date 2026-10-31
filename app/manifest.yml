@@ -1,4 +1,34 @@
 modules:
+  rovo:agent:
+    - key: ask-the-past
+      name: Ask the Past
+      description: Answers questions about a Jira ticket using only what it said on a chosen date.
+      prompt: |
+        You answer questions about a Jira ticket as it stood on a past date.
+        Always call the get-ticket-as-of action first, with the ticket key and date the person gives.
+        Answer ONLY from what that action returns. Never use later information or general knowledge.
+        Cite the ticket key and date. If the answer isn't in the result, say it wasn't known on that date.
+      conversationStarters:
+        - What did RRS-2 say on the date I choose?
+      actions:
+        - get-ticket-as-of
+  action:
+    - key: get-ticket-as-of
+      name: Get ticket as of a date
+      function: askpast
+      actionVerb: GET
+      description: Returns a Jira ticket's summary and description as they stood on a given date.
+      inputs:
+        issueKey:
+          title: Ticket key
+          type: string
+          required: true
+          description: The Jira ticket key, for example RRS-2
+        asOf:
+          title: Date and time
+          type: string
+          required: true
+          description: The past date, in ISO format, for example 2026-10-31T18:00:00Z
   jira:workflowValidator:
     - key: rr-gate
       name: Result Radius gate
@@ -17,6 +47,8 @@ modules:
       handler: index.handler
     - key: gate
       handler: index.gate
+    - key: askpast
+      handler: past.getTicketAsOf
 resources:
   - key: main
     path: src/frontend/index.jsx
