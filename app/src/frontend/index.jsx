@@ -3,6 +3,7 @@ import ForgeReconciler, { Button, Heading, Inline, Lozenge, Range, SectionMessag
 import { invoke, rovo } from '@forge/bridge';
 
 const day = (iso) => new Date(iso).toISOString().slice(0, 10);
+const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 // One rebuilt linked or related ticket, in a line or two.
 const RelatedTicket = ({ ticket }) => (
@@ -12,7 +13,7 @@ const RelatedTicket = ({ ticket }) => (
       <Lozenge>{ticket.status ?? 'No status'}</Lozenge>
       <Text>{ticket.summary}</Text>
     </Inline>
-    {ticket.comments.filter((c) => c.text).slice(-1).map((c) => (
+    {ticket.comments.filter((c) => c.text && c.isPerson).map((c) => (
       <Text key={c.created}>{c.author}: "{c.text}"</Text>
     ))}
   </Stack>
@@ -73,7 +74,7 @@ const View = ({ view, asOf, issueKey }) => {
         </Stack>
       )}
 
-      <Text>Hidden because they came later: {ticket.laterChangesHidden} changes, {ticket.laterCommentsHidden} comments.</Text>
+      <Text>Hidden because they came later: {count(ticket.laterChangesHidden, 'change')}, {count(ticket.laterCommentsHidden, 'comment')}.</Text>
 
       <Inline>
         <Button

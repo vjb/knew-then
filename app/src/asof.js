@@ -7,7 +7,10 @@ const FIELDS = { summary: 'summary', description: 'description', status: 'status
 export const docToText = (node) => {
   if (!node) return null;
   if (typeof node === 'string') return node;
-  if (node.type === 'text') return node.marks?.find((m) => m.type === 'link') ? `${node.text} (${node.marks.find((m) => m.type === 'link').attrs.href})` : node.text;
+  if (node.type === 'text') {
+    const href = node.marks?.find((m) => m.type === 'link')?.attrs?.href;
+    return href && href !== node.text ? `${node.text} (${href})` : node.text;
+  }
   if (node.type === 'hardBreak') return '\n';
   if (node.type === 'mention') return node.attrs?.text ?? '';
   if (node.type === 'inlineCard') return node.attrs?.url ?? '';

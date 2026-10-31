@@ -1,4 +1,5 @@
 // Fetches a ticket's full history and rebuilds it, and what surrounded it, as of a past date.
+// Everything is read as the person asking, so nobody sees a ticket or page they couldn't open anyway.
 // The agent and the panel only ever receive these results, which is what locks them to the past.
 import api, { route } from '@forge/api';
 import { rebuildAsOf, momentsOf, absentPeople, pageIdsIn, versionAsOf, storageToText } from './asof';
@@ -10,7 +11,7 @@ const STOP_WORDS = new Set(['with', 'from', 'that', 'this', 'should', 'choice', 
 const readAll = async (makeRoute, listKey) => {
   const all = [];
   for (let startAt = 0; ;) {
-    const res = await api.asApp().requestJira(makeRoute(startAt));
+    const res = await api.asUser().requestJira(makeRoute(startAt));
     if (!res.ok) throw new Error(String(res.status));
     const page = await res.json();
     all.push(...page[listKey]);
@@ -20,7 +21,7 @@ const readAll = async (makeRoute, listKey) => {
 };
 
 const loadTicket = async (issueKey) => {
-  const res = await api.asApp().requestJira(route`/rest/api/3/issue/${issueKey}?fields=${FIELD_LIST}`);
+  const res = await api.asUser().requestJira(route`/rest/api/3/issue/${issueKey}?fields=${FIELD_LIST}`);
   if (!res.ok) throw new Error(`Could not read ${issueKey} (${res.status}).`);
   const { key, fields } = await res.json();
   const [histories, comments] = await Promise.all([
@@ -37,7 +38,7 @@ const findRelatedKeys = async (ticket, asOf) => {
   if (words.length === 0) return [];
   const [project] = ticket.issueKey.split('-');
   const jql = `project = "${project}" AND created <= "${asOf.slice(0, 10)}" AND key != "${ticket.issueKey}" AND (${words.map((w) => `text ~ "${w}"`).join(' OR ')}) ORDER BY created DESC`;
-  const res = await api.asApp().requestJira(route`/rest/api/3/search/jql`, {
+  const res = await api.asUser().requestJira(route`/rest/api/3/search/jql`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ jql, maxResults: 8, fields: ['summary'] }),
@@ -48,11 +49,11 @@ const findRelatedKeys = async (ticket, asOf) => {
 
 // A Confluence page as it stood on the date. Works only when the app is also installed in Confluence.
 const pageAsOf = async (id, asOf) => {
-  const res = await api.asApp().requestConfluence(route`/wiki/api/v2/pages/${id}/versions?limit=250`);
+  const res = await api.asUser().requestConfluence(route`/wiki/api/v2/pages/${id}/versions?limit=250`);
   if (!res.ok) return { id, unavailable: `Could not read page ${id} (${res.status}).` };
   const { version, laterVersionsHidden } = versionAsOf((await res.json()).results, asOf);
   if (version === null) return { id, note: 'This page did not exist yet on that date.' };
-  const page = await api.asApp().requestConfluence(route`/wiki/api/v2/pages/${id}?version=${version}&body-format=storage`);
+  const page = await api.asUser().requestConfluence(route`/wiki/api/v2/pages/${id}?version=${version}&body-format=storage`);
   if (!page.ok) return { id, unavailable: `Could not read page ${id} (${page.status}).` };
   const body = await page.json();
   return { id, title: body.title, version, laterVersionsHidden, text: storageToText(body.body?.storage?.value) };
