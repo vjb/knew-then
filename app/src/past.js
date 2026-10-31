@@ -31,13 +31,13 @@ const loadTicket = async (issueKey) => {
   return { key, fields, histories, comments };
 };
 
-// Earlier tickets in the same project sharing words with the summary as it stood then.
+// Earlier tickets in the same project sharing words with any title this ticket had by then.
 // Jira searches today's text, so this only finds candidates; each is rebuilt before use.
 const findRelatedKeys = async (ticket, asOf) => {
-  const words = [...new Set((ticket.summary ?? '').toLowerCase().match(/[a-z]{4,}/g) ?? [])].filter((w) => !STOP_WORDS.has(w)).slice(0, 4);
+  const words = [...new Set(ticket.pastTitles.join(' ').toLowerCase().match(/[a-z]{4,}/g) ?? [])].filter((w) => !STOP_WORDS.has(w)).slice(0, 6);
   if (words.length === 0) return [];
   const [project] = ticket.issueKey.split('-');
-  const jql = `project = "${project}" AND created <= "${asOf.slice(0, 10)}" AND key != "${ticket.issueKey}" AND (${words.map((w) => `text ~ "${w}"`).join(' OR ')}) ORDER BY created DESC`;
+  const jql = `project = "${project}" AND created <= "${ticket.created.slice(0, 10)}" AND key != "${ticket.issueKey}" AND (${words.map((w) => `text ~ "${w}"`).join(' OR ')}) ORDER BY created DESC`;
   const res = await api.asUser().requestJira(route`/rest/api/3/search/jql`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -73,7 +73,8 @@ export const buildContext = async (issueKey, asOf) => {
       return null;
     }
   }));
-  const related = rebuilt.filter((r) => r && !r.note && !r.error);
+  // A found ticket must predate this one (Jira's date search is by day); a linked one is shown whenever the link stood.
+  const related = rebuilt.filter((r) => r && !r.note && !r.error && (linkedKeys.includes(r.issueKey) || new Date(r.created) < new Date(ticket.created)));
   const pages = await Promise.all(pageIdsIn(ticket).map((id) => pageAsOf(id, asOf).catch(() => ({ id, unavailable: `Could not read page ${id}.` }))));
   // No moments here: they list later events, and this also goes to the agent.
   return { ticket, related, pages, absent: absentPeople(ticket, related) };

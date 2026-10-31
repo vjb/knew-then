@@ -134,7 +134,7 @@ test('moments are labelled and in order, and imported history names nobody', () 
   ] });
   assert.equal(m[0].label, 'Ticket created');
   assert.deepEqual(m.map((x) => x.at), [...m.map((x) => x.at)].sort());
-  assert.ok(m.some((x) => x.label === 'Changed status'));
+  assert.ok(m.some((x) => x.label === 'Status changed'));
   assert.ok(m.some((x) => x.label === 'Sam changed title'));
   assert.ok(!m.some((x) => x.at.startsWith('2026-02-12')));
   assert.ok(m.some((x) => x.label === 'Ana commented'));
@@ -149,11 +149,11 @@ test('a link recorded twice makes one stop, at its first date', () => {
   assert.ok(!m.some((x) => x.at.startsWith('2026-10-31')));
 });
 
-test('absent people: on related tickets by then, not on this one', () => {
-  const here = { reporter: 'Ana', assignee: null, comments: [{ author: 'Bo', isPerson: true }] };
+test('absent people: on earlier related tickets by then, not on this one', () => {
+  const here = { created: '2026-02-01T00:00:00Z', reporter: 'Ana', assignee: null, comments: [{ author: 'Bo', isPerson: true }] };
   const related = [
-    { issueKey: 'R-1', reporter: 'Ana', assignee: 'Di', comments: [{ author: 'Ed', isPerson: true }, { author: 'Automation', isPerson: false }] },
-    { issueKey: 'R-2', reporter: 'Di', comments: [{ author: 'Bo', isPerson: true }] },
+    { issueKey: 'R-1', created: '2026-01-01T00:00:00Z', reporter: 'Ana', assignee: 'Di', comments: [{ author: 'Ed', isPerson: true }, { author: 'Automation', isPerson: false }] },
+    { issueKey: 'R-2', created: '2026-01-02T00:00:00Z', reporter: 'Di', comments: [{ author: 'Bo', isPerson: true }] },
   ];
   assert.deepEqual(absentPeople(here, related), [{ name: 'Di', tickets: ['R-1', 'R-2'] }, { name: 'Ed', tickets: ['R-1'] }]);
 });
@@ -171,4 +171,25 @@ test('the page version standing on a date', () => {
 
 test('page text', () => {
   assert.equal(storageToText('<p>A &amp; B</p><p>C</p>'), 'A & B\nC');
+});
+
+test('a later ticket never makes someone absent', () => {
+  const here = { created: '2026-02-01T00:00:00Z', reporter: 'Ana', comments: [] };
+  assert.deepEqual(absentPeople(here, [{ issueKey: 'R-9', created: '2026-03-01T00:00:00Z', reporter: 'Zed', comments: [] }]), []);
+});
+
+test('past titles keep a renamed ticket searchable, without revealing a later title', () => {
+  const r = rebuildAsOf(ticket, '2026-02-05T00:00:00Z');
+  assert.ok(r.pastTitles.includes('Vendor') && r.pastTitles.includes('Use Alpha') && r.pastTitles.includes('Use Beta'));
+  const before = rebuildAsOf(ticket, '2026-01-20T00:00:00Z');
+  assert.ok(before.pastTitles.includes('Use Alpha'));
+  assert.ok(!before.pastTitles.includes('Use Beta'));
+});
+
+test('open-now is only ever true with nothing hidden', () => {
+  const open = { ...ticket, fields: { ...ticket.fields, status: { name: 'In Progress', statusCategory: { key: 'indeterminate' } } } };
+  assert.equal(rebuildAsOf(open, '2026-06-01T00:00:00Z').isOpenNow, true);
+  assert.equal(rebuildAsOf(open, '2026-01-20T00:00:00Z').isOpenNow, false);
+  const done = { ...ticket, fields: { ...ticket.fields, status: { name: 'Done', statusCategory: { key: 'done' } } } };
+  assert.equal(rebuildAsOf(done, '2026-06-01T00:00:00Z').isOpenNow, false);
 });

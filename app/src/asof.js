@@ -79,12 +79,21 @@ export const rebuildAsOf = ({ key, fields, histories, comments }, asOf) => {
     }
   }
 
+  const titlesByThen = [fields.summary, ...histories.flatMap((h) => h.items.filter((i) => i.field === 'summary').flatMap((i) => [i.fromString, i.toString]))];
+  const undone = new Set(later.flatMap((h) => h.items.filter((i) => i.field === 'summary').map((i) => i.toString)));
+  const pastTitles = [...new Set(titlesByThen.filter((t) => t && !undone.has(t)))];
+  if (!pastTitles.includes(state.summary)) pastTitles.push(state.summary);
+
   const visible = comments.filter((c) => new Date(c.created) <= when);
+  // Only true of an open ticket with nothing hidden, so it can't reveal anything later.
+  const isOpenNow = later.length === 0 && visible.length === comments.length && fields.status?.statusCategory?.key !== 'done';
   return {
     issueKey: key,
     asOf,
     created: fields.created,
     ...state,
+    pastTitles,
+    isOpenNow,
     links: linksAsOf(fields, histories, when),
     comments: visible.map((c) => {
       const base = { author: c.author?.displayName ?? 'Unknown', isPerson: c.author?.accountType === 'atlassian', created: c.created };
@@ -122,8 +131,8 @@ export const momentsOf = ({ fields, histories, comments }) => {
     const words = [...new Set(h.items.filter((i) => !isRepeat(i)).map((i) => FIELD_WORDS[i.field]).filter(Boolean))];
     if (words.length === 0) continue;
     // Imported history has no real author, so name a person only when there is one.
-    const who = h.author?.accountType === 'atlassian' ? `${h.author.displayName} changed` : 'Changed';
-    add(h.created, `${who} ${words.join(', ')}`);
+    const list = words.join(', ');
+    add(h.created, h.author?.accountType === 'atlassian' ? `${h.author.displayName} changed ${list}` : `${list[0].toUpperCase()}${list.slice(1)} changed`);
   }
   return [...stops].map(([at, label]) => ({ at, label })).sort((x, y) => x.at.localeCompare(y.at));
 };
@@ -135,11 +144,11 @@ const peopleOn = (t) => {
   return new Set([...named, ...commenters]);
 };
 
-// People active on related tickets by that date who had no part in the decision ticket by then.
+// People active on earlier related tickets by that date who had no part in this ticket by then.
 export const absentPeople = (ticket, related) => {
   const here = peopleOn(ticket);
   const absent = new Map();
-  for (const r of related) {
+  for (const r of related.filter((x) => new Date(x.created) < new Date(ticket.created))) {
     for (const name of peopleOn(r)) {
       if (here.has(name)) continue;
       if (!absent.has(name)) absent.set(name, []);

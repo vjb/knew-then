@@ -21,7 +21,7 @@ ENV = HERE.parent.parent / "studio" / ".env"
 AUDIO, RAW, OUT = HERE / "audio", HERE / "raw", HERE / "out"
 VOICE = "XrExE9yKIg1WjnnlVkGX"  # Matilda: knowledgeable, professional
 W, H = 1920, 1080
-TITLE_SCENES = {1, 7}
+TITLE_SCENES = {1, 8}
 FONT = "C:/Windows/Fonts/segoeui.ttf"
 FONT_BOLD = "C:/Windows/Fonts/segoeuib.ttf"
 LINKS = Path(os.environ["LOCALAPPDATA"]) / "Microsoft" / "WinGet" / "Packages"
@@ -127,7 +127,7 @@ def clip(n, title, said, audio, dur):
     if still.exists():
         caption_layer(Image.open(still), said, True).save(img)
     else:
-        caption_layer(card(title if n != 7 else "Knew Then", "Built on Forge. AI through Rovo." if n == 7 else ""), said, False).save(img)
+        caption_layer(card(title if n != 8 else "Knew Then", "Built on Forge. AI through Rovo." if n == 8 else ""), said, False).save(img)
     subprocess.run([FFMPEG, "-y", "-v", "error", "-loop", "1", "-i", str(img), "-i", str(audio), *common], check=True)
     return out
 

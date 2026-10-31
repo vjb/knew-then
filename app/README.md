@@ -23,9 +23,8 @@ You can also pick the **Ask the Past** agent in Rovo chat and ask about any tick
 ## What it can and can't know
 - Comments edited after the chosen date are withheld, because Jira doesn't keep their old wording.
 - Linked Confluence pages are found from links written in the ticket's text.
-- "Who wasn't in this conversation" means people who reported, were assigned or commented on related tickets by that date, and who had no part in this ticket by then. It suggests who to ask; it doesn't say anyone was at fault.
+- "Who wasn't in this conversation" means people who reported, were assigned or commented on earlier related tickets by that date, and who had no part in this ticket by then. It suggests who to ask; it doesn't say anyone was at fault.
+- On a ticket still open, the latest moment becomes "Before you decide": the same view, for a decision you can still change.
 - The rewind covers title, description, status, assignee, reporter, priority, labels, due date, links and comments.
 - Rovo may show today's title and status on ticket chips beside a past answer. The agent's own data stops at the chosen date.
 
-## Tests
-`node --test test/asof.test.mjs`

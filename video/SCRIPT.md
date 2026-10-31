@@ -1,6 +1,6 @@
 # Video script, draft 1
 
-Target about 2:50. Narration in plain sentences; numbers spelled out where a voice needs it. Every app shot is the live app, and every agent answer is a real answer from a recorded take. "Sample data" stays on screen during all ticket shots.
+Target about 3:10; judges needn't watch past 3 minutes, so the point must land by then. Trim after real timing. Narration in plain sentences; numbers spelled out where a voice needs it. Every app shot is the live app, and every agent answer is a real answer from a recorded take. "Sample data" stays on screen during all ticket shots.
 
 ## 1. The problem (0:00, about 20 seconds)
 **Screen:** title card, then the words "Why did nobody ask?"
@@ -8,7 +8,7 @@ Target about 2:50. Narration in plain sentences; numbers spelled out where a voi
 > Every team has made a decision that looks obviously wrong in hindsight. And then comes the question nobody can answer: what did we actually know at the time? Jira has the record, but it only shows you today.
 
 ## 2. Today's ticket (0:20, about 15 seconds)
-**Screen:** NOVA-4, the checkout decision. Knew Then panel at today.
+**Screen:** NWC-4, the checkout decision. Knew Then panel at today.
 
 > This team moved checkout to a cheaper payment gateway. Three months later, it charged three thousand customers twice. Today, this ticket makes the people who approved it look careless. But is that fair?
 
@@ -32,10 +32,15 @@ Target about 2:50. Narration in plain sentences; numbers spelled out where a voi
 
 > Its tools only return what existed on that date. Ask it about the later incident, and it says there's no record. The past stays the past.
 
-## 7. Close (2:40, about 15 seconds)
+## 7. Before you decide (2:40, about 20 seconds)
+**Screen:** NWC-6, an open decision about a new gateway. The panel reads "Before you decide". Click "Ask what nobody's asked yet" and show the real answer.
+
+> And this decision is still open. A new gateway, a great price, everyone keen. Knew Then already shows who should be in this conversation, and what's on record that nobody's mentioned. This time, there's still time to ask.
+
+## 8. Close (3:00, about 10 seconds)
 **Screen:** one card: "Built on Forge. AI through Rovo. Runs on what's already in Jira and Confluence." Then the name.
 
-> Knew Then runs entirely on Atlassian, on data your team already has. So next time, run it before you decide.
+> Knew Then shows what you knew. So next time, ask before you decide.
 
 ## Shots to get right
 - Keep Jira's AI summary closed: it shows later facts.

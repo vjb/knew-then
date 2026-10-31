@@ -1,27 +1,50 @@
 import React, { useEffect, useState } from 'react';
-import ForgeReconciler, { Button, Heading, Inline, Lozenge, Range, SectionMessage, Spinner, Stack, Strong, Text, useProductContext } from '@forge/react';
+import ForgeReconciler, { Button, Heading, Inline, Label, Link, Lozenge, Range, SectionMessage, Spinner, Stack, Strong, Text, useProductContext } from '@forge/react';
 import { invoke, rovo } from '@forge/bridge';
 
 const day = (iso) => new Date(iso).toISOString().slice(0, 10);
 const longDay = (iso) => new Date(iso).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
 const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
+// Status colors follow Jira's usual meaning; the word stays, so color is never the only signal.
+const statusLook = (status) => {
+  if (/^(done|closed|resolved)$/i.test(status ?? '')) return 'success';
+  if (/^(to do|open|backlog|new)$/i.test(status ?? '')) return 'default';
+  return 'inprogress';
+};
+const StatusBadge = ({ status }) => <Lozenge appearance={statusLook(status)}>{status ?? 'No status'}</Lozenge>;
+
+// Long URLs overflow a narrow panel, so each becomes a short link, and the text around it stays as it was.
+const TextWithLinks = ({ text }) => {
+  const parts = (text ?? '').split(/(https?:\/\/\S+)/g);
+  return (
+    <Text>
+      {parts.map((part, i) => (/^https?:\/\//.test(part)
+        ? <Link key={`${i}-${part}`} href={part} openNewTab>{new URL(part).hostname}</Link>
+        : part))}
+    </Text>
+  );
+};
+
+const TicketLink = ({ issueKey }) => <Link href={`/browse/${issueKey}`} openNewTab>{issueKey}</Link>;
+
 // One rebuilt linked or related ticket, in a line or two.
 const RelatedTicket = ({ ticket }) => (
   <Stack space="space.050">
     <Inline space="space.100" alignBlock="center">
-      <Strong>{ticket.issueKey}</Strong>
-      <Lozenge>{ticket.status ?? 'No status'}</Lozenge>
+      <TicketLink issueKey={ticket.issueKey} />
+      <StatusBadge status={ticket.status} />
       <Text>{ticket.summary}</Text>
     </Inline>
     {ticket.comments.filter((c) => c.text && c.isPerson).map((c) => (
-      <Text key={c.created}>{c.author}: "{c.text}"</Text>
+      <TextWithLinks key={c.created} text={`${c.author}: "${c.text}"`} />
     ))}
   </Stack>
 );
 
 const Page = ({ page }) => {
-  if (page.unavailable || page.note) return <Text>Page {page.id}: {page.unavailable ?? page.note}</Text>;
+  if (page.unavailable) return <Text>A cited page can't be shown: you may not have access to it, or it may no longer exist.</Text>;
+  if (page.note) return <Text>{page.note}</Text>;
   return (
     <Stack space="space.050">
       <Inline space="space.100" alignBlock="center">
@@ -34,30 +57,53 @@ const Page = ({ page }) => {
   );
 };
 
+// The rest of the ticket's fields, listing only what has a value on that date.
+const Details = ({ ticket }) => {
+  const rows = [
+    ['Reporter', ticket.reporter], ['Priority', ticket.priority], ['Labels', ticket.labels], ['Due', ticket.dueDate],
+  ].filter(([, value]) => value);
+  return (
+    <Stack space="space.050">
+      {rows.length > 0 && <Text>{rows.map(([name, value]) => `${name}: ${value}`).join(' · ')}</Text>}
+      {ticket.links.length > 0 && (
+        <Inline space="space.100" shouldWrap>
+          {ticket.links.map((l) => <Text key={l.key}>{l.relation} <TicketLink issueKey={l.key} /></Text>)}
+        </Inline>
+      )}
+    </Stack>
+  );
+};
+
 const View = ({ view, asOf, issueKey, rovoOn }) => {
   const { ticket, related = [], pages = [], absent = [] } = view;
   if (ticket.note || ticket.error) return <SectionMessage appearance="warning"><Text>{ticket.note ?? ticket.error}</Text></SectionMessage>;
+  const live = ticket.isOpenNow;
+  const when = `${asOf.slice(0, 16)} UTC`;
   return (
     <Stack space="space.200">
       <Stack space="space.050">
         <Heading size="small">{ticket.issueKey}: {ticket.summary}</Heading>
         <Inline space="space.100" alignBlock="center">
-          <Lozenge appearance="inprogress">{ticket.status ?? 'No status'}</Lozenge>
+          <StatusBadge status={ticket.status} />
           <Text>{ticket.assignee ? `Assigned to ${ticket.assignee}` : 'Unassigned'}</Text>
         </Inline>
-        {ticket.description && <Text>{ticket.description}</Text>}
+        <Details ticket={ticket} />
+        {ticket.description && <TextWithLinks text={ticket.description} />}
       </Stack>
 
       {ticket.comments.length > 0 && (
         <Stack space="space.050">
-          <Heading size="xsmall">Said by then</Heading>
-          {ticket.comments.map((c) => <Text key={c.created}>{c.author}, {day(c.created)}: {c.text ?? c.withheld}</Text>)}
+          <Heading size="xsmall">{live ? 'Said so far' : 'Said by then'}</Heading>
+          {ticket.comments.map((c) => <TextWithLinks key={c.created} text={`${c.author}, ${day(c.created)}: ${c.text ?? c.withheld}`} />)}
         </Stack>
       )}
 
       {absent.length > 0 && (
-        <SectionMessage appearance="warning" title="Who wasn't in this conversation">
-          {absent.map((p) => <Text key={p.name}><Strong>{p.name}</Strong> worked on {p.tickets.join(', ')}</Text>)}
+        <SectionMessage appearance="information" title={live ? 'Worth bringing in' : "Who wasn't in this conversation"}>
+          <Text>People who worked on related earlier tickets and hadn't joined this one. This suggests who to ask; it doesn't say anyone was at fault.</Text>
+          {absent.map((p) => (
+            <Text key={p.name}><Strong>{p.name}</Strong> worked on {p.tickets.map((k, i) => <React.Fragment key={k}>{i > 0 && ', '}<TicketLink issueKey={k} /></React.Fragment>)}</Text>
+          ))}
         </SectionMessage>
       )}
 
@@ -75,22 +121,28 @@ const View = ({ view, asOf, issueKey, rovoOn }) => {
         </Stack>
       )}
 
-      <Text>Hidden because they came later: {count(ticket.laterChangesHidden, 'change')}, {count(ticket.laterCommentsHidden, 'comment')}.</Text>
+      {(ticket.laterChangesHidden > 0 || ticket.laterCommentsHidden > 0) && (
+        <Text>Hidden because they came later: {count(ticket.laterChangesHidden, 'change')}, {count(ticket.laterCommentsHidden, 'comment')}.</Text>
+      )}
 
       {!rovoOn && <Text>Rovo isn't turned on for this site, so the agent is unavailable. Everything above works without it.</Text>}
-      {rovoOn && <Inline>
-        <Button
-          appearance="primary"
-          onClick={() => rovo.open({
-            type: 'forge',
-            agentName: 'Ask the Past',
-            agentKey: 'ask-the-past',
-            prompt: `What should have been asked about ${issueKey} on ${asOf}, knowing only what was on record then?`,
-          })}
-        >
-          Ask what nobody asked
-        </Button>
-      </Inline>}
+      {rovoOn && (
+        <Inline>
+          <Button
+            appearance="primary"
+            onClick={() => rovo.open({
+              type: 'forge',
+              agentName: 'Ask the Past',
+              agentKey: 'ask-the-past',
+              prompt: live
+                ? `What should we be asking about ${issueKey} before we decide? Use what's on record as of ${asOf}.`
+                : `What should have been asked about ${issueKey} on ${when}, knowing only what was on record then? Use ${asOf} as the date.`,
+            })}
+          >
+            {live ? "Ask what nobody's asked yet" : 'Ask what nobody asked'}
+          </Button>
+        </Inline>
+      )}
     </Stack>
   );
 };
@@ -101,7 +153,9 @@ const App = () => {
   const [moments, setMoments] = useState(null);
   const [stop, setStop] = useState(0);
   const [view, setView] = useState(null);
+  const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(null);
+  const [attempt, setAttempt] = useState(0);
   const [rovoOn, setRovoOn] = useState(false);
 
   // Ask once whether this site has Rovo; if the check itself fails, leave the button out.
@@ -112,38 +166,57 @@ const App = () => {
   // Load the slider's stops, and start at the latest one: the ticket as it is now.
   useEffect(() => {
     if (!issueKey) return;
+    setFailed(null);
     invoke('getMoments', { issueKey }).then((m) => {
       setMoments(m);
       setStop(m.length - 1);
-    }).catch((e) => setFailed(e.message));
-  }, [issueKey]);
+    }).catch(() => setFailed("Couldn't read this ticket's history."));
+  }, [issueKey, attempt]);
 
-  // Rebuild whenever the slider lands on a new stop. The check drops answers to older requests.
+  // Rebuild whenever the slider lands on a new stop. The old view stays up until the new one
+  // arrives, so the page doesn't jump, and the check drops answers to older requests.
   useEffect(() => {
     if (!moments) return undefined;
     let live = true;
-    setView(null);
+    setLoading(true);
+    setFailed(null);
     invoke('getView', { issueKey, asOf: moments[stop].at })
-      .then((v) => { if (live) setView(v); })
-      .catch((e) => { if (live) setFailed(e.message); });
+      .then((v) => { if (live) { setView(v); setLoading(false); } })
+      .catch(() => { if (live) { setFailed("Couldn't load this moment."); setLoading(false); } });
     return () => { live = false; };
-  }, [moments, stop, issueKey]);
+  }, [moments, stop, issueKey, attempt]);
 
-  if (failed) return <SectionMessage appearance="error"><Text>{failed}</Text></SectionMessage>;
-  if (!moments) return <Spinner label="Reading the history" />;
+  const retry = failed && (
+    <SectionMessage appearance="error">
+      <Text>{failed}</Text>
+      <Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>
+    </SectionMessage>
+  );
 
+  if (!moments) return retry || <Spinner label="Reading the history" />;
+
+  const latest = stop === moments.length - 1;
   return (
     <Stack space="space.200">
       <Stack space="space.100">
-        <Heading size="medium">{stop === moments.length - 1 ? `Today's record` : `What was known on ${longDay(moments[stop].at)}`}</Heading>
+        <Heading size="medium">
+          {latest && view?.ticket?.isOpenNow ? 'Before you decide' : latest ? 'The latest record' : `What was known on ${longDay(moments[stop].at)}`}
+        </Heading>
         <Text>{moments[stop].label} ({day(moments[stop].at)}). Moment {stop + 1} of {moments.length}.</Text>
-        <Range label="Moment in this ticket's history" min={0} max={moments.length - 1} step={1} value={stop} onChange={(v) => setStop(Number(v))} />
-        <Inline space="space.100">
-          <Button isDisabled={stop === 0} onClick={() => setStop(stop - 1)}>Earlier</Button>
-          <Button isDisabled={stop === moments.length - 1} onClick={() => setStop(stop + 1)}>Later</Button>
-        </Inline>
+        {moments.length > 1 && (
+          <>
+            <Label labelFor="moment-slider">Moment in this ticket's history</Label>
+            <Range id="moment-slider" min={0} max={moments.length - 1} step={1} value={stop} onChange={(v) => setStop(Number(v))} />
+            <Inline space="space.100" alignBlock="center">
+              <Button isDisabled={stop === 0} onClick={() => setStop(stop - 1)}>Earlier</Button>
+              <Button isDisabled={latest} onClick={() => setStop(stop + 1)}>Later</Button>
+              {loading && <Spinner size="small" label="Rewinding" />}
+            </Inline>
+          </>
+        )}
       </Stack>
-      {view ? <View view={view} asOf={moments[stop].at} issueKey={issueKey} rovoOn={rovoOn} /> : <Spinner label="Rewinding" />}
+      {retry}
+      {view ? <View view={view} asOf={moments[stop].at} issueKey={issueKey} rovoOn={rovoOn} /> : !failed && <Spinner label="Rewinding" />}
     </Stack>
   );
 };
