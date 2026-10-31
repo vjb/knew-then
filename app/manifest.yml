@@ -17,7 +17,7 @@ modules:
       name: Get ticket as of a date
       function: askpast
       actionVerb: GET
-      description: Returns a Jira ticket's summary and description as they stood on a given date.
+      description: Returns a Jira ticket's fields, links and comments as they stood on a given date. Comments edited after that date are withheld.
       inputs:
         issueKey:
           title: Ticket key
@@ -29,24 +29,17 @@ modules:
           type: string
           required: true
           description: The past date, in ISO format, for example 2026-10-31T18:00:00Z
-  jira:workflowValidator:
-    - key: rr-gate
-      name: Result Radius gate
-      description: Blocks a decision that depends on a flagged result.
-      function: gate
   jira:issuePanel:
     - key: result-radius-hello-world-issue-panel
       resource: main
       resolver:
         function: resolver
       render: native
-      title: result-radius
+      title: Chronicle
       icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
   function:
     - key: resolver
       handler: index.handler
-    - key: gate
-      handler: index.gate
     - key: askpast
       handler: past.getTicketAsOf
 resources:
