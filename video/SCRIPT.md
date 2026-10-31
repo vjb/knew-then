@@ -1,0 +1,45 @@
+# Video script, draft 1
+
+Target about 2:50. Narration in plain sentences; numbers spelled out where a voice needs it. Every app shot is the live app, and every agent answer is a real answer from a recorded take. "Sample data" stays on screen during all ticket shots.
+
+## 1. The problem (0:00, about 20 seconds)
+**Screen:** title card, then the words "Why did nobody ask?"
+
+> Every team has made a decision that looks obviously wrong in hindsight. And then comes the question nobody can answer: what did we actually know at the time? Jira has the record, but it only shows you today.
+
+## 2. Today's ticket (0:20, about 15 seconds)
+**Screen:** NOVA-4, the checkout decision. Chronicle panel at today.
+
+> This team moved checkout to a cheaper payment gateway. Three months later, it charged three thousand customers twice. Today, this ticket makes the people who approved it look careless. But is that fair?
+
+## 3. Rewind (0:35, about 30 seconds)
+**Screen:** drag the slider back to May 14. The later comment and the incident disappear. Hold on "What was known on May 14, 2026."
+
+> Chronicle rewinds the ticket to any moment in its history. This is the day it was approved. The later incident and the angry comment are gone, because on this day, they hadn't happened. The numbers looked great, the demo went well, and everyone agreed.
+
+## 4. Who wasn't there (1:05, about 35 seconds)
+**Screen:** zoom on "Who wasn't in this conversation", then on Ada's comment and Emma's comment under "Already on record elsewhere".
+
+> But Chronicle also looks at what was already on record that day. Six months earlier, Ada found that this exact kind of failure comes from gateways without idempotency keys. Ryan built a test for it. Emma asked to be brought in before any new gateway was signed. All of that was in Jira. None of them were in this conversation.
+
+## 5. The questions nobody asked (1:40, about 40 seconds)
+**Screen:** click "Ask what nobody asked". Rovo opens. Show the real answer as it appears.
+
+> Then, one click hands this to a Rovo agent. It raises the questions that should have been asked, each one citing the ticket it rests on, and naming who could have answered. This isn't hindsight dressed up as insight. Every question comes from what was on record that day.
+
+## 6. The agent can't cheat (2:20, about 20 seconds)
+**Screen:** ask, as of May 14, whether the gateway went on to cause an incident. Show the real answer. Frame the shot so the live ticket chips aren't presented as part of the claim.
+
+> Its tools only return what existed on that date. Ask it about the later incident, and it says there's no record. The past stays the past.
+
+## 7. Close (2:40, about 15 seconds)
+**Screen:** one card: "Built on Forge. AI through Rovo. Runs on what's already in Jira and Confluence." Then the name.
+
+> Chronicle runs entirely on Atlassian, on data your team already has. So next time, run it before you decide.
+
+## Shots to get right
+- Keep Jira's AI summary closed: it shows later facts.
+- The second Confluence edit and final import come first, so a page can appear in shot 4 once it's real.
+- Record after the installer round, because that account holds admin on this site until then.
+- Remove DESIGN-9 and the test projects from anything in frame.
+- Don't edit what Rovo says. Record several takes and pick a real one.
