@@ -8,19 +8,19 @@ Target about 2:50. Narration in plain sentences; numbers spelled out where a voi
 > Every team has made a decision that looks obviously wrong in hindsight. And then comes the question nobody can answer: what did we actually know at the time? Jira has the record, but it only shows you today.
 
 ## 2. Today's ticket (0:20, about 15 seconds)
-**Screen:** NOVA-4, the checkout decision. Chronicle panel at today.
+**Screen:** NOVA-4, the checkout decision. Knew Then panel at today.
 
 > This team moved checkout to a cheaper payment gateway. Three months later, it charged three thousand customers twice. Today, this ticket makes the people who approved it look careless. But is that fair?
 
 ## 3. Rewind (0:35, about 30 seconds)
 **Screen:** drag the slider back to May 14. The later comment and the incident disappear. Hold on "What was known on May 14, 2026."
 
-> Chronicle rewinds the ticket to any moment in its history. This is the day it was approved. The later incident and the angry comment are gone, because on this day, they hadn't happened. The numbers looked great, the demo went well, and everyone agreed.
+> Knew Then rewinds the ticket to any moment in its history. This is the day it was approved. The later incident and the angry comment are gone, because on this day, they hadn't happened. The numbers looked great, the demo went well, and everyone agreed.
 
 ## 4. Who wasn't there (1:05, about 35 seconds)
 **Screen:** zoom on "Who wasn't in this conversation", then on Ada's comment and Emma's comment under "Already on record elsewhere".
 
-> But Chronicle also looks at what was already on record that day. Six months earlier, Ada found that this exact kind of failure comes from gateways without idempotency keys. Ryan built a test for it. Emma asked to be brought in before any new gateway was signed. All of that was in Jira. None of them were in this conversation.
+> But Knew Then also looks at what was already on record that day. Six months earlier, Ada found that this exact kind of failure comes from gateways without idempotency keys. Ryan built a test for it. Emma asked to be brought in before any new gateway was signed. All of that was in Jira. None of them were in this conversation.
 
 ## 5. The questions nobody asked (1:40, about 40 seconds)
 **Screen:** click "Ask what nobody asked". Rovo opens. Show the real answer as it appears.
@@ -35,7 +35,7 @@ Target about 2:50. Narration in plain sentences; numbers spelled out where a voi
 ## 7. Close (2:40, about 15 seconds)
 **Screen:** one card: "Built on Forge. AI through Rovo. Runs on what's already in Jira and Confluence." Then the name.
 
-> Chronicle runs entirely on Atlassian, on data your team already has. So next time, run it before you decide.
+> Knew Then runs entirely on Atlassian, on data your team already has. So next time, run it before you decide.
 
 ## Shots to get right
 - Keep Jira's AI summary closed: it shows later facts.

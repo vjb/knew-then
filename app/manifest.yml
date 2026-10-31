@@ -60,12 +60,12 @@ modules:
           required: true
           description: The past date, in ISO format, for example 2026-10-31T18:00:00Z
   jira:issuePanel:
-    - key: chronicle-panel
+    - key: knew-then-panel
       resource: main
       resolver:
         function: resolver
       render: native
-      title: Chronicle
+      title: Knew Then
       icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
   function:
     - key: resolver

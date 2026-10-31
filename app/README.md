@@ -1,6 +1,6 @@
-# Chronicle
+# Knew Then
 
-See what your team knew when it decided. Chronicle rewinds a Jira ticket, the tickets around it, and the Confluence pages it cites to any moment in its history, and shows who had relevant experience but wasn't in the conversation.
+See what your team knew when it decided. Knew Then rewinds a Jira ticket, the tickets around it, and the Confluence pages it cites to any moment in its history, and shows who had relevant experience but wasn't in the conversation.
 
 ## What you need
 - Jira Cloud, on a site where you can install apps.
@@ -13,8 +13,8 @@ See what your team knew when it decided. Chronicle rewinds a Jira ticket, the ti
 
 ## Try it
 1. Open a ticket with some history: comments, or changes to its fields.
-2. Under the ticket's title, click the apps button, then **Chronicle**. The panel opens on the ticket.
-3. If asked, allow access. Chronicle reads as you, so it only shows what you can already open.
+2. Under the ticket's title, click the apps button, then **Knew Then**. The panel opens on the ticket.
+3. If asked, allow access. Knew Then reads as you, so it only shows what you can already open.
 4. Drag the slider, or use **Earlier** and **Later**, to move through the ticket's history.
 5. If Rovo is on, click **Ask what nobody asked**.
 

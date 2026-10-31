@@ -127,7 +127,7 @@ def clip(n, title, said, audio, dur):
     if still.exists():
         caption_layer(Image.open(still), said, True).save(img)
     else:
-        caption_layer(card(title if n != 7 else "Chronicle", "Built on Forge. AI through Rovo." if n == 7 else ""), said, False).save(img)
+        caption_layer(card(title if n != 7 else "Knew Then", "Built on Forge. AI through Rovo." if n == 7 else ""), said, False).save(img)
     subprocess.run([FFMPEG, "-y", "-v", "error", "-loop", "1", "-i", str(img), "-i", str(audio), *common], check=True)
     return out
 
