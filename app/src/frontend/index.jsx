@@ -41,9 +41,13 @@ const RelatedTicket = ({ ticket }) => (
   </Stack>
 );
 
+const PAGE_PREVIEW = 400;
+const preview = (text) => `${text.slice(0, PAGE_PREVIEW).replace(/\s+\S*$/, '')}...`;
+
 const Page = ({ page }) => {
+  const [whole, setWhole] = useState(false);
   if (page.unavailable) return <Text>A cited page can't be shown: you may not have access to it, or it may no longer exist.</Text>;
-  if (page.note) return <Text>{page.note}</Text>;
+  if (page.note) return <Text>A page this ticket cites did not exist yet on that date.</Text>;
   return (
     <Stack space="space.050">
       <Inline space="space.100" alignBlock="center">
@@ -51,7 +55,8 @@ const Page = ({ page }) => {
         <Lozenge>version {page.version}</Lozenge>
         {page.laterVersionsHidden > 0 && <Text>{page.laterVersionsHidden} later hidden</Text>}
       </Inline>
-      <Text>{page.text.slice(0, 400)}</Text>
+      <Text>{whole || page.text.length <= PAGE_PREVIEW ? page.text : preview(page.text)}</Text>
+      {page.text.length > PAGE_PREVIEW && <Button appearance="subtle" onClick={() => setWhole(!whole)}>{whole ? 'Show less' : 'Show the whole page'}</Button>}
     </Stack>
   );
 };
@@ -221,13 +226,18 @@ const App = () => {
   if (!moments) return retry || <Stack space="space.100"><Spinner label="Reading the history" /><Text>Reading this ticket's history...</Text></Stack>;
 
   const latest = stop === moments.length - 1;
+  // While a new moment loads, the old view stays up, so the heading must keep naming the old date.
+  const viewed = moments.findIndex((m) => m.at === view?.ticket?.asOf);
+  const shown = viewed >= 0 ? viewed : stop;
+  const shownLatest = shown === moments.length - 1;
   return (
     <Stack space="space.200">
       <Stack space="space.100">
         <Heading size="medium">
-          {latest && view?.ticket?.isOpenNow ? 'Before you decide' : latest ? 'The latest record' : `What was known on ${longDay(moments[stop].at)}`}
+          {shownLatest && view?.ticket?.isOpenNow ? 'Before you decide' : shownLatest ? 'The latest record' : `What was known on ${longDay(moments[shown].at)}`}
         </Heading>
-        <Text>{moments[stop].label}, {longDay(moments[stop].at)}. Moment {stop + 1} of {moments.length}.</Text>
+        <Text>{moments[shown].label}, {longDay(moments[shown].at)}. Moment {shown + 1} of {moments.length}.</Text>
+        {moments.length === 1 && <Text>This ticket has no history to rewind yet. Try one with comments or changes to its fields.</Text>}
         {moments.length > 1 && (
           <>
             <Label labelFor="moment-slider">Moment in this ticket's history</Label>
@@ -236,6 +246,7 @@ const App = () => {
               <Button isDisabled={stop === 0} onClick={() => setStop(stop - 1)}>Earlier</Button>
               <Button isDisabled={latest} onClick={() => setStop(stop + 1)}>Later</Button>
               {loading && <Spinner size="small" label="Rewinding" />}
+              {loading && <Text>Going to {longDay(moments[stop].at)}...</Text>}
             </Inline>
           </>
         )}

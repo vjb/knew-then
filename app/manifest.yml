@@ -15,6 +15,7 @@ modules:
         - A comment marked withheld was edited later; say its wording isn't known. Never guess it.
         - If something isn't in the result, say it wasn't on record on that date.
         - Write ticket keys as plain text, never as links.
+        - Speak plainly. Never mention field names or list names from the results; say "nobody else on record", for example, not that a list is empty.
 
         When asked what should have been asked, give at most three questions.
         Each one must rest on something on record by that date that the decision ticket doesn't address:

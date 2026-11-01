@@ -8,12 +8,12 @@ See what your team knew when it decided. Knew Then rewinds a Jira ticket, the ti
 - Optional: Rovo on the site, for the agent. Without it, everything else still works.
 
 ## Install
-1. Open the install link and choose your site.
-2. Choose Jira, and approve the permissions. To see Confluence pages, install it for Confluence on the same site as well.
+1. Open the install link and click **Get app**.
+2. Choose your site. Keep **Jira** checked, and **Confluence** too if you want cited pages, then click **Install**.
 
 ## Try it
-1. Open a ticket with some history: comments, or changes to its fields.
-2. Under the ticket's title, click the apps button, then **Knew Then**. The panel opens on the ticket.
+1. Open a ticket with some history: comments, or changes to its fields. On a new site with no history, add a few comments and edit the title, then link a related ticket.
+2. Under the ticket's title is a row of small icons. Click the one named **View app actions**, then **Knew Then**. The panel opens on the ticket.
 3. If asked, allow access. Knew Then reads as you, so it only shows what you can already open.
 4. Drag the slider, or use **Earlier** and **Later**, to move through the ticket's history.
 5. If Rovo is on, click **Ask what nobody asked**.

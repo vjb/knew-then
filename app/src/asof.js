@@ -31,6 +31,24 @@ const current = (fields) => ({
 
 const relationFrom = (text, key) => (text ?? '').replace(/^This (issue|work item) /, '').replace(new RegExp(`\\s*${key}$`), '');
 
+// An import can record a link that was already there. That isn't an event, so history entries made only of
+// such repeats get no slider stop and don't count as hidden.
+const withoutRepeats = (histories) => {
+  const linked = new Set();
+  return [...histories]
+    .sort((a, b) => new Date(a.created) - new Date(b.created))
+    .map((h) => ({
+      ...h,
+      items: h.items.filter((i) => {
+        if (i.field !== 'Link' || !i.to) return true;
+        if (linked.has(i.to)) return false;
+        linked.add(i.to);
+        return true;
+      }),
+    }))
+    .filter((h) => h.items.length > 0);
+};
+
 // A link's state on a date is set by its last recorded event up to that date.
 // A link with no events at all has unknown timing, so it stays.
 const linksAsOf = (fields, histories, when) => {
@@ -64,7 +82,7 @@ export const rebuildAsOf = ({ key, fields, histories, comments }, asOf) => {
   if (new Date(fields.created) > when) return { issueKey: key, asOf, note: 'This ticket did not exist yet on that date.' };
 
   const state = current(fields);
-  const later = histories
+  const later = withoutRepeats(histories)
     .filter((h) => new Date(h.created) > when)
     .sort((a, b) => new Date(b.created) - new Date(a.created));
 
@@ -119,16 +137,8 @@ export const momentsOf = ({ fields, histories, comments }) => {
   };
   add(fields.created, 'Ticket created');
   for (const c of comments) add(c.created, `${c.author?.displayName ?? 'Someone'} commented`);
-  // An import can record a link that was already there, which isn't an event, so it gets no stop.
-  const linked = new Set();
-  const isRepeat = (i) => {
-    if (i.field !== 'Link' || !i.to) return false;
-    if (linked.has(i.to)) return true;
-    linked.add(i.to);
-    return false;
-  };
-  for (const h of [...histories].sort((x, y) => new Date(x.created) - new Date(y.created))) {
-    const words = [...new Set(h.items.filter((i) => !isRepeat(i)).map((i) => FIELD_WORDS[i.field]).filter(Boolean))];
+  for (const h of withoutRepeats(histories)) {
+    const words = [...new Set(h.items.map((i) => FIELD_WORDS[i.field]).filter(Boolean))];
     if (words.length === 0) continue;
     // Imported history has no real author, so name a person only when there is one.
     const list = words.join(', ');

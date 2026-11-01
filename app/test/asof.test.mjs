@@ -193,3 +193,12 @@ test('open-now is only ever true with nothing hidden', () => {
   const done = { ...ticket, fields: { ...ticket.fields, status: { name: 'Done', statusCategory: { key: 'done' } } } };
   assert.equal(rebuildAsOf(done, '2026-06-01T00:00:00Z').isOpenNow, false);
 });
+
+test('a repeated link is not counted as hidden at the latest stop', () => {
+  const t = { ...ticket, comments: [], histories: [
+    { created: '2026-01-15T00:00:00Z', items: [{ field: 'Link', to: 'T-9', toString: 'This work item relates to T-9' }] },
+    { created: '2026-10-31T00:00:00Z', items: [{ field: 'Link', to: 'T-9', toString: 'This work item relates to T-9' }] },
+  ] };
+  const last = momentsOf(t).pop();
+  assert.equal(rebuildAsOf(t, last.at).laterChangesHidden, 0);
+});
