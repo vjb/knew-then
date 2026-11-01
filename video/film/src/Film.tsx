@@ -93,7 +93,7 @@ const Window: React.FC<{scene: Scene}> = ({scene}) => (
   <AbsoluteFill>
     <Footage scene={scene} />
     <Tag text={scene.shortened ? 'Sample data  ·  agent wait shortened' : 'Sample data'} />
-    {scene.note && <div style={{position: 'absolute', left: 110, top: 200, fontFamily: FONT, fontSize: 40, fontWeight: 700, color: INK}}>{scene.note}</div>}
+    {scene.note && <div style={{position: 'absolute', left: 110, top: 250, fontFamily: FONT, fontSize: 40, fontWeight: 700, color: INK}}>{scene.note}</div>}
     <div style={{position: 'absolute', right: 60, bottom: 24, fontFamily: FONT, fontSize: 24, fontWeight: 700, color: ACCENT, letterSpacing: 2.5}}>{scene.kicker}</div>
   </AbsoluteFill>
 );

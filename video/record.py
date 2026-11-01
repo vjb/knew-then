@@ -199,6 +199,7 @@ def pages(t):
     open_panel(t, "SEEDV-1")
     t.top("Pages as they read then", margin=470, pause=3)
     left = t.scene(5)
+    t.wait(0.7)
     t.glide(t.page.get_by_role("button", name="Earlier"))
     t.rest()
     t.page.get_by_text("1 later hidden").wait_for(timeout=30000)

@@ -18,7 +18,7 @@ OPEN_SECONDS = 6
 CAMERAS = {
     "panel": [{"x": 300, "y": 100, "w": 1010, "h": 568, "dx": 110, "dy": 40, "dw": 1700, "dh": 956}],
     # Only the panel's page section, which sits low in the window, with the version beside the page's title.
-    "pages": [{"x": 340, "y": 450, "w": 1010, "h": 290, "dx": 110, "dy": 270, "dw": 1700, "dh": 488}],
+    "pages": [{"x": 340, "y": 500, "w": 1010, "h": 230, "dx": 110, "dy": 320, "dw": 1700, "dh": 387}],
     "split": [{"x": 300, "y": 100, "w": 730, "h": 675, "dx": 60, "dy": 40, "dw": 1035, "dh": 956},
               {"x": 1482, "y": 60, "w": 438, "h": 563, "dx": 1115, "dy": 40, "dw": 745, "dh": 956}],
 }
