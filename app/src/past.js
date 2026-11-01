@@ -2,7 +2,7 @@
 // Everything is read as the person asking, so nobody sees a ticket or page they couldn't open anyway.
 // The agent and the panel only ever receive these results, which is what locks them to the past.
 import api, { route } from '@forge/api';
-import { rebuildAsOf, momentsOf, absentPeople, pageIdsIn, pageNameFromUrl, versionAsOf, storageToText } from './asof';
+import { rebuildAsOf, momentsOf, defaultedToNow, absentPeople, pageIdsIn, pageNameFromUrl, versionAsOf, storageToText } from './asof';
 
 const FIELD_LIST = 'summary,description,status,assignee,reporter,priority,labels,duedate,issuelinks,created';
 const STOP_WORDS = new Set(['with', 'from', 'that', 'this', 'should', 'choice', 'decide', 'decision', 'about', 'what', 'which', 'into']);
@@ -89,17 +89,21 @@ export const getOpening = async (issueKey, wantedAt) => {
 };
 
 // The two Rovo actions. Failures go back as text so the agent can say what went wrong.
+const NO_DATE_CHOSEN = "Nothing returned: that date is today's, not a past moment. Call this again with the date from earlier in this chat. If this chat has no date, ask the person for one.";
+
 const guarded = (name, work) => async (input) => {
   console.log(`${name} called: ${input.issueKey} ${input.asOf}`);
   if (Number.isNaN(new Date(input.asOf).getTime())) return { error: 'That date could not be read.' };
   try {
-    return await work(input);
+    const loaded = await loadTicket(input.issueKey);
+    if (defaultedToNow(input.asOf, momentsOf(loaded))) return { error: NO_DATE_CHOSEN };
+    return await work(input, loaded);
   } catch (e) {
     return { error: e.message };
   }
 };
 
-export const getTicketAsOf = guarded('get-ticket-as-of', async ({ issueKey, asOf }) => rebuildAsOf(await loadTicket(issueKey), asOf));
+export const getTicketAsOf = guarded('get-ticket-as-of', async ({ asOf }, loaded) => rebuildAsOf(loaded, asOf));
 
-export const getDecisionContext = guarded('get-decision-context', ({ issueKey, asOf }) => buildContext(issueKey, asOf));
+export const getDecisionContext = guarded('get-decision-context', ({ issueKey, asOf }, loaded) => buildContext(issueKey, asOf, loaded));
 

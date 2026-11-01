@@ -8,7 +8,7 @@ import { join } from 'node:path';
 const dir = mkdtempSync(join(tmpdir(), 'asof-'));
 const file = join(dir, 'asof.mjs');
 writeFileSync(file, readFileSync(new URL('../src/asof.js', import.meta.url)));
-const { rebuildAsOf, docToText, pageNameFromUrl, momentsOf, absentPeople, pageIdsIn, versionAsOf, storageToText } = await import(`file://${file.replace(/\\/g, '/')}`);
+const { defaultedToNow, rebuildAsOf, docToText, pageNameFromUrl, momentsOf, absentPeople, pageIdsIn, versionAsOf, storageToText } = await import(`file://${file.replace(/\\/g, '/')}`);
 
 const doc = (text) => ({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] });
 
@@ -219,4 +219,20 @@ test('a page name comes from its URL', () => {
   const r = { description: 'See https://x.atlassian.net/wiki/spaces/A/pages/123/Dash+loop for it', comments: [] };
   assert.equal(pageNameFromUrl(r, '123'), 'Dash loop');
   assert.equal(pageNameFromUrl(r, '999'), null);
+});
+
+test('a date around now, after the ticket\'s last moment, counts as no date chosen', () => {
+  const now = Date.parse('2026-11-01T04:38:13Z');
+  const moments = [{ at: '2026-05-04T09:00:00Z' }, { at: '2026-08-12T10:00:00Z' }];
+  assert.equal(defaultedToNow('2026-11-01T04:38:13Z', moments, now), true);
+  assert.equal(defaultedToNow('2026-10-31T00:00:00Z', moments, now), true);
+});
+
+test('real past dates and the panel\'s own moments pass, even on a ticket edited a minute ago', () => {
+  const now = Date.parse('2026-11-01T04:38:13Z');
+  const old = [{ at: '2026-05-04T09:00:00Z' }, { at: '2026-08-12T10:00:00Z' }];
+  assert.equal(defaultedToNow('2026-05-14T15:01:00Z', old, now), false);
+  assert.equal(defaultedToNow('2026-09-20T00:00:00Z', old, now), false);
+  const fresh = [{ at: '2026-11-01T04:37:00Z' }];
+  assert.equal(defaultedToNow('2026-11-01T04:37:00Z', fresh, now), false);
 });
