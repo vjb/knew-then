@@ -119,9 +119,17 @@ def clip(n, title, said, audio, dur):
     common = ["-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", "30", "-c:a", "aac", "-t", f"{dur:.2f}", "-shortest", str(out)]
     fit = f"scale={W}:{H}:force_original_aspect_ratio=decrease,pad={W}:{H}:(ow-iw)/2:(oh-ih)/2:white"
     if video.exists():
+        # The last moments show the result, so the narration lines up with the end of the recording.
         # A recording shorter than its narration holds its last frame, so nothing is sped up or invented.
-        vf = f"{fit},tpad=stop_mode=clone:stop_duration=60"
-        subprocess.run([FFMPEG, "-y", "-v", "error", "-i", str(video), "-i", str(audio), "-map", "0:v", "-map", "1:a", "-vf", vf, *common], check=True)
+        start = max(0.0, seconds(video) - dur)
+        label = OUT / "sample-label.png"
+        tag = Image.new("RGBA", (300, 56), (0, 0, 0, 0))
+        ImageDraw.Draw(tag).rounded_rectangle((0, 0, 299, 55), 10, fill=(12, 35, 64, 235))
+        ImageDraw.Draw(tag).text((150, 28), "Sample data", font=ImageFont.truetype(FONT_BOLD, 28), fill="white", anchor="mm")
+        tag.save(label)
+        graph = f"[0:v]{fit},tpad=stop_mode=clone:stop_duration=60[v];[v][2:v]overlay=24:{H - 80}[o]"
+        subprocess.run([FFMPEG, "-y", "-v", "error", "-ss", f"{start:.2f}", "-i", str(video), "-i", str(audio), "-i", str(label),
+                        "-filter_complex", graph, "-map", "[o]", "-map", "1:a", *common], check=True)
         return out
     img = OUT / f"scene{n}.png"
     if still.exists():

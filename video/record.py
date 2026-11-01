@@ -87,7 +87,28 @@ def scene7(page):
     ask(page, "Ask what nobody's asked yet")
 
 
-SCENES = {2: scene2, 3: scene3, 4: scene4, 5: scene5, 7: scene7}
+def scene6(page):
+    """Asks the agent directly, in its own chat, with the rewound panel beside it. The picker is clicked by position."""
+    page.goto(SITE + "NWD-4")
+    panel(page)
+    to_moment(page, "What was known on May 14, 2026")
+    page.get_by_role("button", name="Ask Rovo").first.click()
+    page.wait_for_timeout(4000)
+    page.mouse.click(1270, 79)
+    page.wait_for_timeout(1500)
+    page.get_by_placeholder("Search agents").fill("Ask the Past")
+    page.wait_for_timeout(2500)
+    options = page.get_by_text("Ask the Past", exact=True)
+    next(options.nth(i) for i in range(options.count()) if (options.nth(i).bounding_box() or {"x": 0})["x"] > 1100).click()
+    page.wait_for_timeout(3000)
+    box = page.locator('[contenteditable="true"], textarea').last
+    box.click()
+    box.type("As of 2026-05-14T16:00:00Z, did this gateway go on to cause an incident on NWD-4?", delay=25)
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(30000)
+
+
+SCENES = {2: scene2, 3: scene3, 4: scene4, 5: scene5, 6: scene6, 7: scene7}
 
 
 def main():
