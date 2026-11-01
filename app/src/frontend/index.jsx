@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import ForgeReconciler, { Button, Heading, Inline, Label, Link, Lozenge, Range, SectionMessage, Spinner, Stack, Strong, Text, useProductContext } from '@forge/react';
 import { invoke, rovo } from '@forge/bridge';
 
-const day = (iso) => new Date(iso).toISOString().slice(0, 10);
 const longDay = (iso) => new Date(iso).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
 const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
@@ -34,8 +33,8 @@ const RelatedTicket = ({ ticket }) => (
     <Inline space="space.100" alignBlock="center">
       <TicketLink issueKey={ticket.issueKey} />
       <StatusBadge status={ticket.status} />
-      <Text>{ticket.summary}</Text>
     </Inline>
+    <Text>{ticket.summary}</Text>
     {ticket.comments.filter((c) => c.text && c.isPerson).map((c) => (
       <TextWithLinks key={c.created} text={`${c.author}: "${c.text}"`} />
     ))}
@@ -78,7 +77,7 @@ const View = ({ view, asOf, issueKey, rovoOn }) => {
   const { ticket, related = [], pages = [], absent = [] } = view;
   if (ticket.note || ticket.error) return <SectionMessage appearance="warning"><Text>{ticket.note ?? ticket.error}</Text></SectionMessage>;
   const live = ticket.isOpenNow;
-  const when = `${asOf.slice(0, 16)} UTC`;
+  const when = longDay(asOf);
   return (
     <Stack space="space.200">
       <Stack space="space.050">
@@ -94,7 +93,7 @@ const View = ({ view, asOf, issueKey, rovoOn }) => {
       {ticket.comments.length > 0 && (
         <Stack space="space.050">
           <Heading size="xsmall">{live ? 'Said so far' : 'Said by then'}</Heading>
-          {ticket.comments.map((c) => <TextWithLinks key={c.created} text={`${c.author}, ${day(c.created)}: ${c.text ?? c.withheld}`} />)}
+          {ticket.comments.map((c) => <TextWithLinks key={c.created} text={`${c.author}, ${longDay(c.created)}: ${c.text ?? c.withheld}`} />)}
         </Stack>
       )}
 
@@ -147,6 +146,23 @@ const View = ({ view, asOf, issueKey, rovoOn }) => {
   );
 };
 
+// Jira rebuilds the panel when Rovo opens or the layout changes, so the chosen moment is kept for this tab.
+// If the browser refuses storage, the panel simply starts at the latest moment.
+const remembered = (issueKey) => {
+  try {
+    return sessionStorage.getItem(`knew-then:${issueKey}`);
+  } catch {
+    return null;
+  }
+};
+const remember = (issueKey, at) => {
+  try {
+    sessionStorage.setItem(`knew-then:${issueKey}`, at);
+  } catch {
+    // Nothing to do: see above.
+  }
+};
+
 const App = () => {
   const context = useProductContext();
   const issueKey = context?.extension?.issue?.key;
@@ -168,8 +184,10 @@ const App = () => {
     if (!issueKey) return;
     setFailed(null);
     invoke('getMoments', { issueKey }).then((m) => {
+      const kept = m.findIndex((x) => x.at === remembered(issueKey));
+      // The stop goes first, so the view is fetched once, for the right moment.
+      setStop(kept >= 0 ? kept : m.length - 1);
       setMoments(m);
-      setStop(m.length - 1);
     }).catch(() => setFailed("Couldn't read this ticket's history."));
   }, [issueKey, attempt]);
 
@@ -180,6 +198,7 @@ const App = () => {
     let live = true;
     setLoading(true);
     setFailed(null);
+    remember(issueKey, moments[stop].at);
     invoke('getView', { issueKey, asOf: moments[stop].at })
       .then((v) => { if (live) { setView(v); setLoading(false); } })
       .catch(() => { if (live) { setFailed("Couldn't load this moment."); setLoading(false); } });
@@ -193,7 +212,7 @@ const App = () => {
     </SectionMessage>
   );
 
-  if (!moments) return retry || <Spinner label="Reading the history" />;
+  if (!moments) return retry || <Stack space="space.100"><Spinner label="Reading the history" /><Text>Reading this ticket's history...</Text></Stack>;
 
   const latest = stop === moments.length - 1;
   return (
@@ -202,7 +221,7 @@ const App = () => {
         <Heading size="medium">
           {latest && view?.ticket?.isOpenNow ? 'Before you decide' : latest ? 'The latest record' : `What was known on ${longDay(moments[stop].at)}`}
         </Heading>
-        <Text>{moments[stop].label} ({day(moments[stop].at)}). Moment {stop + 1} of {moments.length}.</Text>
+        <Text>{moments[stop].label}, {longDay(moments[stop].at)}. Moment {stop + 1} of {moments.length}.</Text>
         {moments.length > 1 && (
           <>
             <Label labelFor="moment-slider">Moment in this ticket's history</Label>
