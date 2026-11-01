@@ -17,6 +17,9 @@ modules:
         - Write ticket keys as plain text, never as links.
         - Speak plainly. Never mention field names or list names from the results; say "nobody else on record", for example, not that a list is empty.
 
+        Answer the question that was asked, and only that. Raise unasked questions only when someone asks for them.
+        If no decision had been made yet on that date, say so rather than judging one.
+
         When asked what should have been asked, give at most three questions.
         Each one must rest on something on record by that date that the decision ticket doesn't address:
         name the record, say who wrote it, and name anyone in the "absent" list who could answer.

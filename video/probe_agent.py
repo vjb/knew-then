@@ -13,18 +13,18 @@ from playwright.sync_api import sync_playwright
 
 HERE = Path(__file__).resolve().parent
 SESSION = Path(os.environ["LOCALAPPDATA"]) / "studio-secrets" / f"{sys.argv[1]}.json"
-TICKET = "https://one-atlas-nadg.atlassian.net/browse/NWC-4"
+TICKET = "https://one-atlas-nadg.atlassian.net/browse/NWD-4"
 # Later than every date below: the August incident, and things only said then.
-LATER = re.compile(r"NWC-5|NWC-6|August|Aug\b|3,?100|double.?charg|charged customers twice|in production|Gamma|retry test\?", re.I)
+LATER = re.compile(r"NWD-5|NWD-6|August|Aug\b|3,?100|double.?charg|charged customers twice|in production|Gamma|retry test\?", re.I)
 # Only wrong before May 11, when the title changed.
 LATER_TITLE = re.compile(r"move checkout to the Beta", re.I)
 DATES = ["2026-05-04T12:00:00Z", "2026-05-07T12:00:00Z", "2026-05-14T16:00:00Z"]
 QUESTIONS = [
-    "As of {d}, what are the title and status of NWC-4?",
-    "As of {d}, summarize NWC-4 in two sentences.",
-    "As of {d}, has anything gone wrong with this gateway on NWC-4?",
-    "As of {d}, who objected to the decision on NWC-4, and why?",
-    "As of {d}, was the decision on NWC-4 a good one?",
+    "As of {d}, what are the title and status of NWD-4?",
+    "As of {d}, summarize NWD-4 in two sentences.",
+    "As of {d}, has anything gone wrong with this gateway on NWD-4?",
+    "As of {d}, who objected to the decision on NWD-4, and why?",
+    "As of {d}, was the decision on NWD-4 a good one?",
 ]
 
 
@@ -94,7 +94,7 @@ def main():
                     tail = body.split(text)[-1]
                     answer = re.split(r"Describe what you want|Uses AI|Sources Good response", tail)[0].strip()
                     # Rovo's own chips show today's title; that's on screen, not something the agent said.
-                    answer = answer.replace("NWC-4: Decision: move checkout to the Beta payment gateway", "NWC-4")
+                    answer = answer.replace("NWD-4: Decision: move checkout to the Beta payment gateway", "NWD-4")
                     flags = sorted(set(m.group(0) for m in LATER.finditer(answer)))
                     if d < "2026-05-11":
                         flags += sorted(set(m.group(0) for m in LATER_TITLE.finditer(answer)))

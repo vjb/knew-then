@@ -39,7 +39,7 @@ On a decision that's still open, the same view becomes **Before you decide**, wh
 
 ## The idea in one story
 
-The sample project, `NWC`, is about a payment gateway. Today, the approval looks careless. Rewind to the day it was made, and a different picture appears.
+The sample project, `NWD`, is about a payment gateway. Today, the approval looks careless. Rewind to the day it was made, and a different picture appears.
 
 ```mermaid
 flowchart LR
@@ -62,7 +62,7 @@ The sample data is labelled as sample data, here and in the video.
 
 ## How the date lock works
 
-Our action only ever hands the agent the past. Rovo may also give it today's ticket as context, so the rest rests on its instructions. It has held in every test so far, which is a small sample, not a guarantee.
+Our action only ever hands the agent the past. Rovo may also give it today's ticket as context, so the rest rests on its instructions. In a test of 15 plain questions across 3 dates, in fresh chats, it used the right date every time and no answer mentioned anything later. That's good evidence on one story, not a guarantee. **This only applies to Ask the Past:** plain Rovo, in the same chat, sees everything.
 
 ```mermaid
 flowchart TB
@@ -84,7 +84,7 @@ flowchart TB
 **What it doesn't cover:**
 - Rovo draws ticket keys as live chips, so today's title can sit beside a past answer.
 - Jira's own AI summary and linked-items box, on the same page, show today's data.
-- The agent runs inside Rovo, which attaches the open ticket as context (at least its current title and status; how much more isn't known) and may have other Rovo abilities. It's told to use only our action's result, and a model can break that. Tested on a handful of questions so far.
+- The agent runs inside Rovo, which attaches the open ticket as context (at least its current title and status; how much more isn't known) and may have other Rovo abilities. It's told to use only our action's result, and a model can break that. That test was on an earlier version of its prompt.
 - Jira keeps no old comment text, so a comment edited later is withheld rather than guessed.
 
 ## Screens
@@ -93,7 +93,7 @@ Real screenshots of the panel are coming once the retest settles the design.
 
 ## Try it
 
-**Demo:** [NWC-4](https://one-atlas-nadg.atlassian.net/browse/NWC-4) for the rewind, [NWC-6](https://one-atlas-nadg.atlassian.net/browse/NWC-6) for the open decision. Under the title, click **View app actions**, then **Knew Then**. The demo site expires about Jan 29, 2027.
+**Demo:** [NWD-4](https://one-atlas-nadg.atlassian.net/browse/NWD-4) for the rewind, [NWD-6](https://one-atlas-nadg.atlassian.net/browse/NWD-6) for the open decision. Under the title, click **View app actions**, then **Knew Then**. The demo site expires about Jan 29, 2027.
 
 **Install and usage:** [app/README.md](app/README.md).
 

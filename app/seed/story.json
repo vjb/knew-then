@@ -2,7 +2,7 @@
  "projects": [
   {
    "name": "Northwind Checkout (sample data)",
-   "key": "NWC",
+   "key": "NWD",
    "type": "software",
    "template": "com.pyxis.greenhopper.jira:gh-simplified-scrum-classic",
    "lead": "60ad2d2a06bf0c006a42fa84",
@@ -40,8 +40,8 @@
          "field": "Link",
          "from": null,
          "fromString": null,
-         "to": "NWC-2",
-         "toString": "This work item relates to NWC-2"
+         "to": "NWD-2",
+         "toString": "This work item relates to NWD-2"
         }
        ]
       }
@@ -68,8 +68,8 @@
          "field": "Link",
          "from": null,
          "fromString": null,
-         "to": "NWC-1",
-         "toString": "This work item relates to NWC-1"
+         "to": "NWD-1",
+         "toString": "This work item relates to NWD-1"
         }
        ]
       }
@@ -139,6 +139,14 @@
          "fromString": "Decision: which payment gateway for checkout?",
          "to": null,
          "toString": "Decision: move checkout to the Beta payment gateway"
+        },
+        {
+         "fieldType": "jira",
+         "field": "description",
+         "from": null,
+         "fromString": "Comparing payment gateways for checkout. Options so far: stay on Alpha, or move to Beta, which is 30% cheaper per transaction and has a dashboard the sales team likes.",
+         "to": null,
+         "toString": "Beta is 30% cheaper per transaction and the sales team likes its dashboard. Moving checkout in the summer release."
         }
        ]
       },
@@ -165,8 +173,8 @@
          "field": "Link",
          "from": null,
          "fromString": null,
-         "to": "NWC-5",
-         "toString": "This work item relates to NWC-5"
+         "to": "NWD-5",
+         "toString": "This work item relates to NWD-5"
         }
        ]
       }
@@ -193,8 +201,8 @@
          "field": "Link",
          "from": null,
          "fromString": null,
-         "to": "NWC-4",
-         "toString": "This work item relates to NWC-4"
+         "to": "NWD-4",
+         "toString": "This work item relates to NWD-4"
         }
        ]
       }

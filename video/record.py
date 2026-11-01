@@ -42,13 +42,13 @@ def to_moment(page, label_part):
 
 
 def scene2(page):
-    page.goto(SITE + "NWC-4")
+    page.goto(SITE + "NWD-4")
     panel(page)
     page.wait_for_timeout(5000)
 
 
 def scene3(page):
-    page.goto(SITE + "NWC-4")
+    page.goto(SITE + "NWD-4")
     panel(page)
     page.wait_for_timeout(1500)
     to_moment(page, "What was known on May 14, 2026")
@@ -56,7 +56,7 @@ def scene3(page):
 
 
 def scene4(page):
-    page.goto(SITE + "NWC-4")
+    page.goto(SITE + "NWD-4")
     panel(page)
     to_moment(page, "What was known on May 14, 2026")
     page.get_by_text("Who wasn't in this conversation").scroll_into_view_if_needed()
@@ -74,14 +74,14 @@ def ask(page, button):
 
 
 def scene5(page):
-    page.goto(SITE + "NWC-4")
+    page.goto(SITE + "NWD-4")
     panel(page)
     to_moment(page, "What was known on May 14, 2026")
     ask(page, "Ask what nobody asked")
 
 
 def scene7(page):
-    page.goto(SITE + "NWC-6")
+    page.goto(SITE + "NWD-6")
     panel(page)
     page.wait_for_timeout(3000)
     ask(page, "Ask what nobody's asked yet")

@@ -8,7 +8,7 @@ Target about 3:10; judges needn't watch past 3 minutes, so the point must land b
 > Every team has made a decision that looks obviously wrong in hindsight. After an outage, good teams ask a blameless question: what did we actually know at the time? Jira has the record, but it only shows you today.
 
 ## 2. Today's ticket (0:20, about 15 seconds)
-**Screen:** NWC-4, the checkout decision. Knew Then panel at today.
+**Screen:** NWD-4, the checkout decision. Knew Then panel at today.
 
 > This team moved checkout to a cheaper payment gateway. Three months later, it charged three thousand customers twice. Today, this ticket makes the people who approved it look careless. But is that fair?
 
@@ -33,7 +33,7 @@ Target about 3:10; judges needn't watch past 3 minutes, so the point must land b
 > Its tools only return what existed on that date. Ask it about the later incident, and it says there's no record on that day.
 
 ## 7. Before you decide (2:40, about 20 seconds)
-**Screen:** NWC-6, an open decision about a new gateway. The panel reads "Before you decide". Click "Ask what nobody's asked yet" and show the real answer.
+**Screen:** NWD-6, an open decision about a new gateway. The panel reads "Before you decide". Click "Ask what nobody's asked yet" and show the real answer.
 
 > And this decision is still open. A new gateway, a great price, everyone keen. Knew Then already shows who should be in this conversation, and what's on record that nobody's mentioned. This time, there's still time to ask.
 
