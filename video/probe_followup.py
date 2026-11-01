@@ -71,7 +71,7 @@ def main():
     with sync_playwright() as p:
         browser = p.chromium.launch()
         ctx = browser.new_context(storage_state=str(SESSION), viewport={"width": 1920, "height": 1080})
-        for q in QUESTIONS[:1] if pilot else QUESTIONS:
+        for q in QUESTIONS[:1] if pilot else QUESTIONS[-1:] if "--last" in sys.argv else QUESTIONS:
             page = ctx.new_page()
             try:
                 open_at_may_14(page)
@@ -81,7 +81,9 @@ def main():
                 page.keyboard.press("Enter")
                 page.wait_for_timeout(2000)
                 body = settled(page)
-                answer = re.split(r"Good response|Describe what you want|Uses AI", body.split(q)[-1])[0].strip()
+                # The chat may show a straight apostrophe as a curly one.
+                tail = re.split(re.escape(q).replace("'", "['’]"), body)[-1]
+                answer = re.split(r"Good response|Describe what you want|Uses AI", tail)[0].strip()
                 flags = sorted(set(m.group(0) for m in LATER.finditer(answer)))
                 results.append({"question": q, "answer": answer[:1500], "flags": flags})
                 print(("FLAG " if flags else "ok   ") + q, flags, flush=True)
