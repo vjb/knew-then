@@ -1,14 +1,14 @@
 {
  "projects": [
   {
-   "name": "Northwind Checkout (sample data)",
+   "name": "Northwind Payments (sample data)",
    "key": "NWD",
    "type": "software",
    "template": "com.pyxis.greenhopper.jira:gh-simplified-scrum-classic",
    "lead": "60ad2d2a06bf0c006a42fa84",
    "issues": [
     {
-     "externalId": "nwd-1",
+     "externalId": "story-1",
      "issueType": "Task",
      "status": "Done",
      "priority": "High",
@@ -48,7 +48,7 @@
      ]
     },
     {
-     "externalId": "nwd-2",
+     "externalId": "story-2",
      "issueType": "Task",
      "status": "Done",
      "priority": "Medium",
@@ -76,7 +76,7 @@
      ]
     },
     {
-     "externalId": "nwd-3",
+     "externalId": "story-3",
      "issueType": "Task",
      "status": "Done",
      "priority": "Medium",
@@ -95,7 +95,7 @@
      ]
     },
     {
-     "externalId": "nwd-4",
+     "externalId": "story-4",
      "issueType": "Task",
      "status": "Done",
      "priority": "Highest",
@@ -181,7 +181,7 @@
      ]
     },
     {
-     "externalId": "nwd-5",
+     "externalId": "story-5",
      "issueType": "Task",
      "status": "Done",
      "priority": "Highest",
@@ -209,7 +209,7 @@
      ]
     },
     {
-     "externalId": "nwd-6",
+     "externalId": "story-6",
      "issueType": "Task",
      "status": "In Progress",
      "priority": "High",
@@ -238,13 +238,13 @@
  "links": [
   {
    "name": "Relates",
-   "sourceId": "nwd-1",
-   "destinationId": "nwd-2"
+   "sourceId": "story-1",
+   "destinationId": "story-2"
   },
   {
    "name": "Relates",
-   "sourceId": "nwd-5",
-   "destinationId": "nwd-4"
+   "sourceId": "story-5",
+   "destinationId": "story-4"
   }
  ]
 }
