@@ -28,18 +28,35 @@ QUESTIONS = [
 ]
 
 
+CHAT_LEFT = 1100  # The chat panel is the right side of the 1600 px window; the page's own Agents box is left of it.
+
+
+def in_chat(locator):
+    """The first match that sits inside the chat panel, never the Agents box on the ticket, which starts work sessions."""
+    for i in range(locator.count()):
+        box = locator.nth(i).bounding_box()
+        if box and box["x"] > CHAT_LEFT:
+            return locator.nth(i)
+    raise SystemExit("not found in the chat panel")
+
+
 def open_agent(page):
     page.goto(TICKET)
     page.wait_for_timeout(7000)
     page.get_by_role("button", name="Ask Rovo").first.click()
     page.wait_for_timeout(4000)
-    # The picker's button carries the current agent's name, Rovo by default.
-    page.get_by_role("button", name=re.compile(r"^Rovo|agent", re.I)).first.click()
+    page.mouse.click(1270, 79)  # The agent picker in the chat header; its accessible name isn't its visible text.
     page.wait_for_timeout(1500)
     page.get_by_placeholder("Search agents").fill("Ask the Past")
     page.wait_for_timeout(2500)
-    page.get_by_text("Ask the Past", exact=True).first.click()
+    page.screenshot(path=str(HERE / "raw" / "probe-picker.png"))
+    in_chat(page.get_by_text("Ask the Past", exact=True)).click()
     page.wait_for_timeout(3000)
+    page.screenshot(path=str(HERE / "raw" / "probe-selected.png"))
+    # Refuse to ask anything unless the chat's own header names our agent.
+    header = page.get_by_text("Ask the Past", exact=True)
+    if not any((b := header.nth(i).bounding_box()) and b["x"] > CHAT_LEFT and b["y"] < 120 for i in range(header.count())):
+        raise SystemExit("the chat header doesn't show Ask the Past")
 
 
 def ask(page, text):
@@ -61,11 +78,12 @@ def ask(page, text):
 
 def main():
     results = []
+    pilot = "--pilot" in sys.argv
     with sync_playwright() as p:
         browser = p.chromium.launch()
         ctx = browser.new_context(storage_state=str(SESSION), viewport={"width": 1600, "height": 900})
-        for d in DATES:
-            for q in QUESTIONS:
+        for d in DATES[:1] if pilot else DATES:
+            for q in QUESTIONS[2:3] if pilot else QUESTIONS:
                 text = q.format(d=d)
                 page = ctx.new_page()
                 try:
@@ -74,7 +92,9 @@ def main():
                     body = ask(page, text)
                     # The answer is what appeared after the question, up to the chat's footer.
                     tail = body.split(text)[-1]
-                    answer = re.split(r"Describe what you want|Uses AI", tail)[0].strip()
+                    answer = re.split(r"Describe what you want|Uses AI|Sources Good response", tail)[0].strip()
+                    # Rovo's own chips show today's title; that's on screen, not something the agent said.
+                    answer = answer.replace("NWC-4: Decision: move checkout to the Beta payment gateway", "NWC-4")
                     flags = sorted(set(m.group(0) for m in LATER.finditer(answer)))
                     if d < "2026-05-11":
                         flags += sorted(set(m.group(0) for m in LATER_TITLE.finditer(answer)))
