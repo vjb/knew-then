@@ -23,7 +23,7 @@ SITE = "https://one-atlas-nadg.atlassian.net/browse/"
 SECRETS = Path(os.environ["LOCALAPPDATA"]) / "studio-secrets"
 LINKS = Path(os.environ["LOCALAPPDATA"]) / "Microsoft" / "WinGet" / "Packages"
 FFMPEG = shutil.which("ffmpeg") or str(next(LINKS.rglob("ffmpeg.exe")))
-SIZE = {"width": 1600, "height": 900}
+SIZE = {"width": 1920, "height": 1080}
 VIDEO = {"width": 1920, "height": 1080}
 LENGTH = {s[0]: seconds(narrate(s[2])) + 0.5 for s in scenes()}
 
@@ -114,7 +114,7 @@ def agent_answer(t, n, button=None, question=None):
 
 def chat_read(t, left, steps=3):
     """Scrolls the chat up to the newest answer's start, then down slowly enough to read."""
-    t.page.mouse.move(1370, 420)
+    t.page.mouse.move(1650, 500)
     t.page.mouse.wheel(0, -1500)
     each = max(1.0, left / (steps + 1))
     t.wait(each)

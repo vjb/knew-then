@@ -6,3 +6,6 @@ spike/workflow.json
 video/audio/
 video/raw/
 video/out/
+video/film/node_modules/
+video/film/public/
+video/film/.remotion/

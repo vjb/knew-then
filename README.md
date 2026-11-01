@@ -10,7 +10,7 @@ On a decision that's still open, the same view becomes **Before you decide**, wh
 
 ## Where it stands
 
-**As of 2026-10-31, while the retest round runs.**
+**As of the end of 2026-10-31.**
 
 | Area | State | How we know |
 |---|---|---|
@@ -20,22 +20,19 @@ On a decision that's still open, the same view becomes **Before you decide**, wh
 | Confluence pages as of a date | Works | A persona and Claude, on a real page with 3 versions |
 | Before you decide | Works | Claude; a persona also viewed it |
 | No Rovo on the site | Works | Claude, on a second site, on one trivial ticket |
-| Latest fixes | Awaiting retest | Deployed; [round 3](https://github.com/vjb/studio/blob/main/instances/codegeist/round3.json) running |
+| Latest fixes | Awaiting retest | Round 3 passed most earlier fixes; fixes since then are deployed but not independently retested |
 | Video | Draft from real footage | Three-act recut in progress; mock judge criticized the first cut |
 
-**Findings:** 31 from independent testers. 23 fixed, 4 signed off as won't-fix, 4 open. [See them all](https://github.com/vjb/knew-then/issues?q=is%3Aissue).
+**Findings:** 57 filed from independent testers and a mock judge, many fixed; about 23 open, mostly video and polish. [See them all](https://github.com/vjb/knew-then/issues?q=is%3Aissue).
 
-**Open:**
-- Slider details for screen readers and keyboards ([#4](https://github.com/vjb/knew-then/issues/4), [#22](https://github.com/vjb/knew-then/issues/22))
-- First load time, not remeasured since the fix ([#19](https://github.com/vjb/knew-then/issues/19))
-- Placeholder privacy link, for the submission gate ([#26](https://github.com/vjb/knew-then/issues/26))
+**Open, most important first:** the film, which isn't good enough yet; first load time; the install on an empty site; slider details for screen readers; and the placeholder privacy link, for the submission gate.
 
 **Honest gaps:**
 - **Real data:** the agent's good questions come from a story Claude wrote. That shows the mechanics, not that it finds insight in a real team's history.
 - **A stranger's site:** the install hasn't been tried on an empty site, which is what a judge may have.
 - **Judges' scores:** no number predicts placing. [Calibration was tried and dropped](https://github.com/vjb/studio/blob/main/instances/codegeist/NOTES.md).
 
-**Next:** triage the retest → record the video → mock and hold-out judges → submission text → submit gate (vjb).
+**Next:** panel design pass → re-record → film → independent reviewers → retest → submit gate (vjb). The agent's prompt also changed after its 15-question test, so that's due again.
 
 ## The idea in one story
 
@@ -106,7 +103,7 @@ Real screenshots of the panel are coming once the retest settles the design.
 | [`app/src/frontend/index.jsx`](app/src/frontend/index.jsx) | The panel |
 | [`app/manifest.yml`](app/manifest.yml) | Forge modules and the agent's prompt |
 | [`app/seed/story.json`](app/seed/story.json) | The sample story, for Jira's JSON importer |
-| [`video/`](video/) | Script, recording and build: narration, scenes, captions |
+| [`video/`](video/) | Script, recording, narration, and the Remotion film in `video/film`. Real screens only |
 | [`archive/spike`](archive/spike) | Code from a dropped idea |
 
 **Commands:** `node --test app/test/asof.test.mjs` runs the tests. `FG_DIR=app ./fg.sh deploy -e production` deploys. The local folder is still `hacks/result-radius`.
