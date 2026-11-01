@@ -62,7 +62,7 @@ The sample data is labelled as sample data, here and in the video.
 
 ## How the date lock works
 
-The agent is held to the past by what it's given, not only by being told to behave.
+Our action only ever hands the agent the past. Rovo may also give it today's ticket as context, so the rest rests on its instructions. It has held in every test so far, which is a small sample, not a guarantee.
 
 ```mermaid
 flowchart TB
@@ -84,7 +84,7 @@ flowchart TB
 **What it doesn't cover:**
 - Rovo draws ticket keys as live chips, so today's title can sit beside a past answer.
 - Jira's own AI summary and linked-items box, on the same page, show today's data.
-- The agent is a model told to answer only from the result, so a bad answer is still possible. Its data is limited; its words aren't guaranteed.
+- The agent runs inside Rovo, which attaches the open ticket as context (at least its current title and status; how much more isn't known) and may have other Rovo abilities. It's told to use only our action's result, and a model can break that. Tested on a handful of questions so far.
 - Jira keeps no old comment text, so a comment edited later is withheld rather than guessed.
 
 ## Screens

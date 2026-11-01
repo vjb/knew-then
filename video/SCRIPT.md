@@ -27,10 +27,10 @@ Target about 3:10; judges needn't watch past 3 minutes, so the point must land b
 
 > Then, one click hands this to a Rovo agent. It raises the questions that should have been asked, each one citing the ticket it rests on, and naming who could have answered. This isn't hindsight dressed up as insight. Every question comes from what was on record that day.
 
-## 6. The agent can't cheat (2:20, about 20 seconds)
+## 6. The agent stays in the past (2:20, about 20 seconds)
 **Screen:** ask, as of May 14, whether the gateway went on to cause an incident. Show the real answer. Frame the shot so the live ticket chips aren't presented as part of the claim.
 
-> Its tools only return what existed on that date. Ask it about the later incident, and it says there's no record. The past stays the past.
+> Its tools only return what existed on that date. Ask it about the later incident, and it says there's no record on that day.
 
 ## 7. Before you decide (2:40, about 20 seconds)
 **Screen:** NWC-6, an open decision about a new gateway. The panel reads "Before you decide". Click "Ask what nobody's asked yet" and show the real answer.
