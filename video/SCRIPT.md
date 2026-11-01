@@ -1,50 +1,60 @@
-# Video script, draft 1
+# Video script, draft 2: three acts, ending on prevention
 
-Target about 3:10; judges needn't watch past 3 minutes, so the point must land by then. Trim after real timing. Narration in plain sentences; numbers spelled out where a voice needs it. Every app shot is the live app, and every agent answer is a real answer from a recorded take. "Sample data" stays on screen during all ticket shots.
+Target about 2:30; the point must land before 3:00. **Every app screen is real footage of the live app, in continuous takes. No generated or mocked-up screens.** Agent answers are real and unedited. Waits for the agent are shortened, and the screen says so. "Sample data" stays on screen during all ticket shots. The opening type and the animated timeline are designed graphics, and the real app follows them.
 
-## 1. The problem (0:00, about 20 seconds)
-**Screen:** title card, then the words "Why did nobody ask?"
+**Cold open, no narration, music only:** black. "3,100 customers charged twice." Then "Everyone approved it." Then the real ticket.
 
-> Every team has made a decision that looks obviously wrong in hindsight. After an outage, good teams ask a blameless question: what did we actually know at the time? Jira has the record, but it only shows you today.
+## 1. Looks careless (0:06)
+**Screen:** NWD-4 at its latest moment, with the panel in view.
 
-## 2. Today's ticket (0:20, about 15 seconds)
-**Screen:** NWD-4, the checkout decision. Knew Then panel at today.
+> This team moved checkout to a cheaper payment gateway. Three months later, it charged three thousand customers twice. Today, the approval looks careless. But is that fair?
 
-> This team moved checkout to a cheaper payment gateway. Three months later, it charged three thousand customers twice. Today, this ticket makes the people who approved it look careless. But is that fair?
+## 2. Rewind (0:20)
+**Screen:** the animated timeline runs backward as August fades, then the real panel: click Earlier, twice, to May 14. The later comment and link disappear, and the heading changes.
 
-## 3. Rewind (0:35, about 30 seconds)
-**Screen:** drag the slider back to May 14. The later comment and the incident disappear. Hold on "What was known on May 14, 2026."
+> Good teams ask a blameless question: what did we actually know at the time? Jira only shows you today. Knew Then rewinds the ticket. This is the day it was approved. The incident, and the angry comment, are gone. On this day, they hadn't happened.
 
-> Knew Then rewinds the ticket to any moment in its history. This is the day it was approved. The later incident and the angry comment are gone, because on this day, they hadn't happened. The numbers looked great, the demo went well, and everyone agreed.
+## 3. Already on record (0:45)
+**Screen:** scroll to "Who wasn't in this conversation", then to Ada's and Emma's words.
 
-## 4. Who wasn't there (1:05, about 35 seconds)
-**Screen:** zoom on "Who wasn't in this conversation", then on Ada's comment and Emma's comment under "Already on record elsewhere".
+> But look at what was already on record. Ada had found this exact failure, six months earlier. Ryan built a test for it. Emma asked to be brought in before any new gateway was signed. All of it was in Jira. None of them were in this conversation.
 
-> But Knew Then also looks at what was already on record that day. Six months earlier, Ada found that this exact kind of failure comes from gateways without idempotency keys. Ryan built a test for it. Emma asked to be brought in before any new gateway was signed. All of that was in Jira. None of them were in this conversation.
+## 4. Pages too (1:05)
+**Screen:** a ticket citing a real Confluence page; step back through its versions.
 
-## 5. The questions nobody asked (1:40, about 40 seconds)
-**Screen:** click "Ask what nobody asked". Rovo opens. Show the real answer as it appears.
+> Confluence pages rewind too, to the version in force that day.
 
-> Then, one click hands this to a Rovo agent. It raises the questions that should have been asked, each one citing the ticket it rests on, and naming who could have answered. This isn't hindsight dressed up as insight. Every question comes from what was on record that day.
+## 5. The questions nobody asked (1:12)
+**Screen:** click "Ask what nobody asked". Rovo opens, and the real answer appears.
 
-## 6. The agent stays in the past (2:20, about 20 seconds)
-**Screen:** ask, as of May 14, whether the gateway went on to cause an incident. Show the real answer. Frame the shot so the live ticket chips aren't presented as part of the claim.
+> One click hands this to a Rovo agent. It raises the questions that should have been asked, each one citing the ticket it rests on, and naming who could have answered.
 
-> Its tools only return what existed on that date. Ask it about the later incident, and it says there's no record on that day.
+## 6. Stays in the past (1:27)
+**Screen:** in the same chat, ask whether the gateway went on to cause an incident. Show the real answer.
 
-## 7. Before you decide (2:40, about 20 seconds)
-**Screen:** NWD-6, an open decision about a new gateway. The panel reads "Before you decide". Click "Ask what nobody's asked yet" and show the real answer.
+> Its tools only return what existed on that date. Ask about the incident, and it says there's no record on that day.
 
-> And this decision is still open. A new gateway, a great price, everyone keen. Knew Then already shows who should be in this conversation, and what's on record that nobody's mentioned. This time, there's still time to ask.
+## 7. The same trap (1:37)
+**Screen:** NWD-6 from the top: title, description, "Before you decide".
 
-## 8. Close (3:00, about 10 seconds)
-**Screen:** one card: "Built on Forge. AI through Rovo. Runs on what's already in Jira and Confluence." Then the name.
+> Now here's why it matters. This decision is still open. A new gateway, a great price, everyone keen. It's the same trap.
 
-> Knew Then shows what you knew. So next time, ask before you decide.
+## 8. Worth bringing in (1:49)
+**Screen:** scroll to "Worth bringing in" and the earlier tickets.
+
+> Knew Then shows who should be in this conversation, and what's on record that nobody has mentioned.
+
+## 9. Before you decide (1:58)
+**Screen:** click "Ask what nobody's asked yet". Show the real answer.
+
+> And the agent asks what nobody has asked yet. Has this gateway passed the test the last one didn't? This time, there's still time to ask.
+
+## 10. Close (2:12)
+**Screen:** the name, and "Built on Forge. AI through Rovo."
+
+> Knew Then runs entirely on Atlassian, on data your team already has. It shows what you knew. So next time, ask before you decide.
 
 ## Shots to get right
-- Keep Jira's AI summary closed: it shows later facts.
-- Story stays Jira only; add one short shot of a different ticket rewinding a real older Confluence page.
-- Record after the installer round, because that account holds admin on this site until then.
-- Remove DESIGN-9 and the test projects from anything in frame.
-- Don't edit what Rovo says. Record several takes and pick a real one.
+- Keep Jira's AI summary closed, and keep Jira's linked-items box out of frame during rewinds: both show later facts.
+- Don't edit what Rovo says. Record again if an answer is wrong, and pick a real one.
+- The claims about the agent cover Ask the Past, not plain Rovo.

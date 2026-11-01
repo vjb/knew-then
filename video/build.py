@@ -19,7 +19,7 @@ from PIL import Image, ImageDraw, ImageFont
 HERE = Path(__file__).resolve().parent
 ENV = HERE.parent.parent / "studio" / ".env"
 AUDIO, RAW, OUT = HERE / "audio", HERE / "raw", HERE / "out"
-VOICE = "XrExE9yKIg1WjnnlVkGX"  # Matilda: knowledgeable, professional
+VOICE = "JBFqnCBsd6RMkjVDRZzb"  # George: warm storyteller, chosen by vjb
 W, H = 1920, 1080
 FONT = "C:/Windows/Fonts/segoeui.ttf"
 FONT_BOLD = "C:/Windows/Fonts/segoeuib.ttf"
