@@ -8,7 +8,7 @@ import { join } from 'node:path';
 const dir = mkdtempSync(join(tmpdir(), 'asof-'));
 const file = join(dir, 'asof.mjs');
 writeFileSync(file, readFileSync(new URL('../src/asof.js', import.meta.url)));
-const { defaultedToNow, rebuildAsOf, docToText, pageNameFromUrl, momentsOf, absentPeople, pageIdsIn, versionAsOf, storageToText } = await import(`file://${file.replace(/\\/g, '/')}`);
+const { defaultedToNow, rebuildAsOf, forAgent, docToText, pageNameFromUrl, momentsOf, absentPeople, pageIdsIn, versionAsOf, storageToText } = await import(`file://${file.replace(/\\/g, '/')}`);
 
 const doc = (text) => ({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] });
 
@@ -240,6 +240,29 @@ test('real past dates and the panel\'s own moments pass, even on a ticket edited
 test('list items keep a bullet', () => {
   const list = { type: 'doc', content: [{ type: 'bulletList', content: [{ type: 'listItem', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'One' }] }] }] }] };
   assert.equal(docToText(list), '• One\n');
+});
+
+test('the agent gets no sign of what came later, and its times are UTC', () => {
+  const later = {
+    key: 'T-3',
+    fields: { created: '2026-01-01T08:00:00.000-0500', summary: 'S', status: { name: 'To Do', statusCategory: { key: 'new' } }, labels: [] },
+    histories: [{ created: '2026-03-01T00:00:00Z', items: [{ field: 'status', fromString: 'To Do', toString: 'Done' }] }],
+    comments: [
+      { created: '2026-01-02T11:00:00.000-0400', updated: '2026-01-02T11:00:00.000-0400', author: { displayName: 'Ana' }, body: doc('Early') },
+      { created: '2026-03-02T00:00:00Z', updated: '2026-03-02T00:00:00Z', author: { displayName: 'Bo' }, body: doc('Later') },
+    ],
+  };
+  const r = rebuildAsOf(later, '2026-02-01T00:00:00Z');
+  assert.equal(r.laterCommentsHidden, 1);
+  const seen = forAgent({ ticket: r, related: [r], pages: [{ id: '1', title: 'P', version: 2, laterVersionsHidden: 1 }, { id: '2', unavailable: 'Could not read page 2 (404).' }], absent: [] });
+  for (const t of [seen.ticket, seen.related[0], forAgent(r)]) {
+    for (const k of ['laterChangesHidden', 'laterCommentsHidden', 'isOpenNow']) assert.equal(k in t, false);
+    assert.equal(t.created, '2026-01-01T13:00:00.000Z');
+    assert.equal(t.comments[0].created, '2026-01-02T15:00:00.000Z');
+  }
+  assert.equal('laterVersionsHidden' in seen.pages[0], false);
+  assert.doesNotMatch(seen.pages[1].unavailable, /404/);
+  assert.deepEqual(forAgent({ ticket: { note: 'x' } }).ticket, { note: 'x' });
 });
 
 test('a link to a ticket that later moved appears only from the day it was added', () => {

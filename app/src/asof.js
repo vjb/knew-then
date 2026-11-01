@@ -136,6 +136,21 @@ export const rebuildAsOf = ({ key, fields, histories, comments, movedTo }, asOf)
   };
 };
 
+// What the agent receives. The panel may count what came later; the agent gets no sign of it.
+// Jira's timestamps carry a local offset, which the model misreads as UTC, so they go as UTC.
+const utc = (t) => (t ? new Date(t).toISOString() : t);
+const ticketForAgent = ({ laterChangesHidden, laterCommentsHidden, isOpenNow, ...t }) => ({
+  ...t,
+  ...(t.created && { created: utc(t.created) }),
+  ...(t.comments && { comments: t.comments.map((c) => ({ ...c, created: utc(c.created) })) }),
+});
+const pageForAgent = ({ laterVersionsHidden, ...p }) => (p.unavailable
+  ? { ...p, unavailable: "This page can't be read: the person may not have access to it, or it may no longer exist." }
+  : p);
+export const forAgent = (result) => (result.ticket
+  ? { ...result, ticket: ticketForAgent(result.ticket), related: result.related?.map(ticketForAgent), pages: result.pages?.map(pageForAgent) }
+  : ticketForAgent(result));
+
 // What happened on a ticket and when: the stops on the panel's slider, each with a short label.
 // For the panel only. It lists later events, so it must never go to the agent.
 const FIELD_WORDS = { summary: 'title', description: 'description', status: 'status', assignee: 'assignee', reporter: 'reporter', priority: 'priority', Link: 'links', labels: 'labels', duedate: 'due date' };
