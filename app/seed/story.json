@@ -8,7 +8,7 @@
    "lead": "60ad2d2a06bf0c006a42fa84",
    "issues": [
     {
-     "externalId": "1",
+     "externalId": "nwd-1",
      "issueType": "Task",
      "status": "Done",
      "priority": "High",
@@ -48,7 +48,7 @@
      ]
     },
     {
-     "externalId": "2",
+     "externalId": "nwd-2",
      "issueType": "Task",
      "status": "Done",
      "priority": "Medium",
@@ -76,7 +76,7 @@
      ]
     },
     {
-     "externalId": "3",
+     "externalId": "nwd-3",
      "issueType": "Task",
      "status": "Done",
      "priority": "Medium",
@@ -95,7 +95,7 @@
      ]
     },
     {
-     "externalId": "4",
+     "externalId": "nwd-4",
      "issueType": "Task",
      "status": "Done",
      "priority": "Highest",
@@ -181,7 +181,7 @@
      ]
     },
     {
-     "externalId": "5",
+     "externalId": "nwd-5",
      "issueType": "Task",
      "status": "Done",
      "priority": "Highest",
@@ -209,7 +209,7 @@
      ]
     },
     {
-     "externalId": "6",
+     "externalId": "nwd-6",
      "issueType": "Task",
      "status": "In Progress",
      "priority": "High",
@@ -238,13 +238,13 @@
  "links": [
   {
    "name": "Relates",
-   "sourceId": "1",
-   "destinationId": "2"
+   "sourceId": "nwd-1",
+   "destinationId": "nwd-2"
   },
   {
    "name": "Relates",
-   "sourceId": "5",
-   "destinationId": "4"
+   "sourceId": "nwd-5",
+   "destinationId": "nwd-4"
   }
  ]
 }
