@@ -27,7 +27,9 @@ def panel(page):
         page.get_by_role("button", name="View app actions").first.click()
         page.get_by_role("menuitem", name="Knew Then").or_(page.get_by_text("Knew Then", exact=True)).first.click()
     page.get_by_text("Moment in this ticket's history").wait_for(timeout=60000)
-    page.get_by_text("Moment in this ticket's history").scroll_into_view_if_needed()
+    # The panel goes to the top: Jira's own linked-items box above it shows later facts, and must stay out of frame.
+    page.get_by_text("Knew Then", exact=True).first.evaluate("e => e.scrollIntoView({block: 'start'})")
+    page.mouse.wheel(0, -70)
     page.wait_for_timeout(1500)
 
 
