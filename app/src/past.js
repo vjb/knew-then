@@ -2,7 +2,7 @@
 // Everything is read as the person asking, so nobody sees a ticket or page they couldn't open anyway.
 // The agent and the panel only ever receive these results, which is what locks them to the past.
 import api, { route } from '@forge/api';
-import { rebuildAsOf, momentsOf, absentPeople, pageIdsIn, versionAsOf, storageToText } from './asof';
+import { rebuildAsOf, momentsOf, absentPeople, pageIdsIn, pageNameFromUrl, versionAsOf, storageToText } from './asof';
 
 const FIELD_LIST = 'summary,description,status,assignee,reporter,priority,labels,duedate,issuelinks,created';
 const STOP_WORDS = new Set(['with', 'from', 'that', 'this', 'should', 'choice', 'decide', 'decision', 'about', 'what', 'which', 'into']);
@@ -75,7 +75,7 @@ export const buildContext = async (issueKey, asOf, alreadyLoaded) => {
   }));
   // A found ticket must predate this one (Jira's date search is by day); a linked one is shown whenever the link stood.
   const related = rebuilt.filter((r) => r && !r.note && !r.error && (linkedKeys.includes(r.issueKey) || new Date(r.created) < new Date(ticket.created)));
-  const pages = await Promise.all(pageIdsIn(ticket).map((id) => pageAsOf(id, asOf).catch(() => ({ id, unavailable: `Could not read page ${id}.` }))));
+  const pages = await Promise.all(pageIdsIn(ticket).map(async (id) => ({ name: pageNameFromUrl(ticket, id), ...await pageAsOf(id, asOf).catch(() => ({ id, unavailable: `Could not read page ${id}.` })) })));
   // No moments here: they list later events, and this also goes to the agent.
   return { ticket, related, pages, absent: absentPeople(ticket, related) };
 };

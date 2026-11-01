@@ -14,16 +14,22 @@ const statusLook = (status) => {
 const StatusBadge = ({ status }) => <Lozenge appearance={statusLook(status)}>{status ?? 'No status'}</Lozenge>;
 
 // Long URLs overflow a narrow panel, so each becomes a short link, and the text around it stays as it was.
-const TextWithLinks = ({ text }) => {
-  const parts = (text ?? '').split(/(https?:\/\/\S+)/g);
-  return (
-    <Text>
-      {parts.map((part, i) => (/^https?:\/\//.test(part)
-        ? <Link key={`${i}-${part}`} href={part} openNewTab>{new URL(part).hostname}</Link>
-        : part))}
-    </Text>
-  );
+const linkLabel = (url) => {
+  const page = url.match(/\/pages\/\d+\/([^?#]+)/);
+  return page ? decodeURIComponent(page[1]).replace(/\+/g, ' ') : new URL(url).hostname;
 };
+
+const TextWithLinks = ({ text }) => (
+  <Stack space="space.050">
+    {(text ?? '').split(/\n+/).map((line, n) => (
+      <Text key={`${n}-${line.slice(0, 20)}`}>
+        {line.split(/(https?:\/\/\S+)/g).map((part, i) => (/^https?:\/\//.test(part)
+          ? <Link key={`${i}-${part}`} href={part} openNewTab>{linkLabel(part)}</Link>
+          : part))}
+      </Text>
+    ))}
+  </Stack>
+);
 
 const TicketLink = ({ issueKey }) => <Link href={`/browse/${issueKey}`} openNewTab>{issueKey}</Link>;
 
@@ -46,8 +52,8 @@ const preview = (text) => `${text.slice(0, PAGE_PREVIEW).replace(/\s+\S*$/, '')}
 
 const Page = ({ page }) => {
   const [whole, setWhole] = useState(false);
-  if (page.unavailable) return <Text>A cited page can't be shown: you may not have access to it, or it may no longer exist.</Text>;
-  if (page.note) return <Text>A page this ticket cites did not exist yet on that date.</Text>;
+  if (page.unavailable) return <Text>The cited page {page.name ? `"${page.name}"` : ''} can't be shown: you may not have access to it, or it may no longer exist.</Text>;
+  if (page.note) return <Text>The cited page {page.name ? `"${page.name}"` : ''} did not exist yet on that date.</Text>;
   return (
     <Stack space="space.050">
       <Inline space="space.100" alignBlock="center">
@@ -64,7 +70,7 @@ const Page = ({ page }) => {
 // The rest of the ticket's fields, listing only what has a value on that date.
 const Details = ({ ticket }) => {
   const rows = [
-    ['Reporter', ticket.reporter], ['Priority', ticket.priority], ['Labels', ticket.labels], ['Due', ticket.dueDate],
+    ['Reporter', ticket.reporter], ['Priority', ticket.priority], ['Labels', ticket.labels], ['Due', ticket.dueDate && longDay(ticket.dueDate)],
   ].filter(([, value]) => value);
   return (
     <Stack space="space.050">
@@ -139,8 +145,8 @@ const View = ({ view, asOf, issueKey, rovoOn }) => {
               agentName: 'Ask the Past',
               agentKey: 'ask-the-past',
               prompt: live
-                ? `What should we be asking about ${issueKey} before we decide? Use what's on record as of ${asOf}.`
-                : `What should have been asked about ${issueKey} on ${when}, knowing only what was on record then? Use ${asOf} as the date.`,
+                ? `What should we be asking about ${issueKey} before we decide, as of ${when}? Use date ${asOf}.`
+                : `What should have been asked about ${issueKey} on ${when}, knowing only what was on record then? Use date ${asOf}.`,
             })}
           >
             {live ? "Ask what nobody's asked yet" : 'Ask what nobody asked'}
@@ -243,8 +249,8 @@ const App = () => {
             <Label labelFor="moment-slider">Moment in this ticket's history</Label>
             <Range id="moment-slider" min={0} max={moments.length - 1} step={1} value={stop} onChange={(v) => setStop(Number(v))} />
             <Inline space="space.100" alignBlock="center">
-              <Button isDisabled={stop === 0} onClick={() => setStop(stop - 1)}>Earlier</Button>
-              <Button isDisabled={latest} onClick={() => setStop(stop + 1)}>Later</Button>
+              <Button isDisabled={stop === 0 || loading} onClick={() => setStop(stop - 1)}>Earlier</Button>
+              <Button isDisabled={latest || loading} onClick={() => setStop(stop + 1)}>Later</Button>
               {loading && <Spinner size="small" label="Rewinding" />}
               {loading && <Text>Going to {longDay(moments[stop].at)}...</Text>}
             </Inline>

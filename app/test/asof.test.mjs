@@ -8,7 +8,7 @@ import { join } from 'node:path';
 const dir = mkdtempSync(join(tmpdir(), 'asof-'));
 const file = join(dir, 'asof.mjs');
 writeFileSync(file, readFileSync(new URL('../src/asof.js', import.meta.url)));
-const { rebuildAsOf, docToText, momentsOf, absentPeople, pageIdsIn, versionAsOf, storageToText } = await import(`file://${file.replace(/\\/g, '/')}`);
+const { rebuildAsOf, docToText, pageNameFromUrl, momentsOf, absentPeople, pageIdsIn, versionAsOf, storageToText } = await import(`file://${file.replace(/\\/g, '/')}`);
 
 const doc = (text) => ({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] });
 
@@ -201,4 +201,22 @@ test('a repeated link is not counted as hidden at the latest stop', () => {
   ] };
   const last = momentsOf(t).pop();
   assert.equal(rebuildAsOf(t, last.at).laterChangesHidden, 0);
+});
+
+test('changes the slider ignores are not hidden, and do not close an open ticket', () => {
+  const open = { ...ticket, comments: [], fields: { ...ticket.fields, status: { name: 'Planning', statusCategory: { key: 'indeterminate' } } }, histories: [
+    { created: '2026-01-15T00:00:00Z', items: [{ field: 'summary', fromString: 'Vendor', toString: 'Use Beta' }] },
+    { created: '2026-03-15T00:00:00Z', items: [{ field: 'IssueParentAssociation' }, { field: 'Rank' }] },
+  ] };
+  const last = momentsOf(open).pop();
+  assert.ok(last.at.startsWith('2026-01-15'));
+  const r = rebuildAsOf(open, last.at);
+  assert.equal(r.laterChangesHidden, 0);
+  assert.equal(r.isOpenNow, true);
+});
+
+test('a page name comes from its URL', () => {
+  const r = { description: 'See https://x.atlassian.net/wiki/spaces/A/pages/123/Dash+loop for it', comments: [] };
+  assert.equal(pageNameFromUrl(r, '123'), 'Dash loop');
+  assert.equal(pageNameFromUrl(r, '999'), null);
 });

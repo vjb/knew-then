@@ -85,6 +85,7 @@ export const rebuildAsOf = ({ key, fields, histories, comments }, asOf) => {
   const later = withoutRepeats(histories)
     .filter((h) => new Date(h.created) > when)
     .sort((a, b) => new Date(b.created) - new Date(a.created));
+  const laterShown = later.filter((h) => h.items.some((i) => FIELD_WORDS[i.field]));
 
   for (const h of later) {
     for (const item of h.items) {
@@ -104,7 +105,7 @@ export const rebuildAsOf = ({ key, fields, histories, comments }, asOf) => {
 
   const visible = comments.filter((c) => new Date(c.created) <= when);
   // Only true of an open ticket with nothing hidden, so it can't reveal anything later.
-  const isOpenNow = later.length === 0 && visible.length === comments.length && fields.status?.statusCategory?.key !== 'done';
+  const isOpenNow = laterShown.length === 0 && visible.length === comments.length && fields.status?.statusCategory?.key !== 'done';
   return {
     issueKey: key,
     asOf,
@@ -120,14 +121,14 @@ export const rebuildAsOf = ({ key, fields, histories, comments }, asOf) => {
         ? { ...base, withheld: 'Edited after this date; the wording on this date is not known.' }
         : { ...base, text: docToText(c.body)?.trim() ?? '' };
     }),
-    laterChangesHidden: later.length,
+    laterChangesHidden: laterShown.length,
     laterCommentsHidden: comments.length - visible.length,
   };
 };
 
 // What happened on a ticket and when: the stops on the panel's slider, each with a short label.
 // For the panel only. It lists later events, so it must never go to the agent.
-const FIELD_WORDS = { summary: 'title', description: 'description', status: 'status', assignee: 'assignee', priority: 'priority', Link: 'links', labels: 'labels', duedate: 'due date' };
+const FIELD_WORDS = { summary: 'title', description: 'description', status: 'status', assignee: 'assignee', reporter: 'reporter', priority: 'priority', Link: 'links', labels: 'labels', duedate: 'due date' };
 
 export const momentsOf = ({ fields, histories, comments }) => {
   const stops = new Map();
@@ -172,6 +173,12 @@ export const absentPeople = (ticket, related) => {
 export const pageIdsIn = (ticket) => {
   const text = [ticket.description, ...(ticket.comments ?? []).map((c) => c.text)].filter(Boolean).join(' ');
   return [...new Set([...text.matchAll(/\/pages\/(?:viewpage\.action\?pageId=)?(\d+)/g)].map((m) => m[1]))];
+};
+
+export const pageNameFromUrl = (ticket, id) => {
+  const text = [ticket.description, ...(ticket.comments ?? []).map((c) => c.text)].filter(Boolean).join(' ');
+  const m = text.match(new RegExp(`/pages/${id}/([^\\s?#)]+)`));
+  return m ? decodeURIComponent(m[1]).replace(/\+/g, ' ') : null;
 };
 
 // The page version in force on a date; versions are { number, createdAt }.
