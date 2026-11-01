@@ -5,7 +5,7 @@ Target about 3:10; judges needn't watch past 3 minutes, so the point must land b
 ## 1. The problem (0:00, about 20 seconds)
 **Screen:** title card, then the words "Why did nobody ask?"
 
-> Every team has made a decision that looks obviously wrong in hindsight. And then comes the question nobody can answer: what did we actually know at the time? Jira has the record, but it only shows you today.
+> Every team has made a decision that looks obviously wrong in hindsight. After an outage, good teams ask a blameless question: what did we actually know at the time? Jira has the record, but it only shows you today.
 
 ## 2. Today's ticket (0:20, about 15 seconds)
 **Screen:** NWC-4, the checkout decision. Knew Then panel at today.
