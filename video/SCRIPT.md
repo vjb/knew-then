@@ -1,6 +1,6 @@
 # Video script, draft 3: one visual beat per sentence
 
-Target about 2:45; the point must land before 3:00. **Every app screen is real footage of the live app, in continuous takes. No generated or mocked-up screens.** Agent answers are real and unedited. Waits for the agent are shortened, and the screen says so. "Sample data" stays on screen during all ticket shots. The opening type and the animated timeline are designed graphics, and the real app follows them.
+It runs about 1:55. **Every app screen is real footage of the live app, in continuous takes. No generated or mocked-up screens.** Agent answers are real and unedited. Waits for the agent are shortened, and the screen says so. "Sample data" stays on screen during all ticket shots. The opening type and the animated timeline are designed graphics, and the real app follows them.
 
 Each `Beat` is what fills the frame while those words are said. The camera frames that part of the panel or chat, and nothing of Jira's own later facts.
 

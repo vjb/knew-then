@@ -32,7 +32,7 @@ SAID = {s[0]: s[2] for s in scenes()}
 POINTER = """
 window.addEventListener('DOMContentLoaded', () => {
   const dot = document.createElement('div');
-  dot.style.cssText = 'position:fixed;width:22px;height:22px;border-radius:50%;background:rgba(232,93,4,.75);border:2px solid #fff;z-index:2147483647;pointer-events:none;transform:translate(-50%,-50%);left:-40px;top:-40px;transition:left .35s,top .35s';
+  dot.style.cssText = 'position:fixed;width:16px;height:16px;border-radius:50%;background:rgba(232,93,4,.75);border:2px solid #fff;z-index:2147483647;pointer-events:none;transform:translate(-50%,-50%);left:-40px;top:-40px;transition:left .35s,top .35s';
   document.body.appendChild(dot);
   window.addEventListener('mousemove', (e) => { dot.style.left = e.clientX + 'px'; dot.style.top = e.clientY + 'px'; }, true);
 });
@@ -78,10 +78,15 @@ class Take:
         self.wait(0.5)
         locator.first.click()
 
-    def top(self, text, exact=True, pause=0.8):
-        """Scrolls the real page so this text sits at the top of the film's crop, leaving what's above it out of frame."""
-        self.page.get_by_text(text, exact=exact).first.evaluate(
-            "e => { e.style.scrollMarginTop = '125px'; e.scrollIntoView({behavior: 'smooth', block: 'start'}); }")
+    def rest(self):
+        self.page.mouse.move(1303, 400)
+
+    def top(self, text, exact=True, pause=0.8, margin=125, last=False):
+        """Scrolls the real page so this text sits this far down the window, leaving what's above the crop out of frame."""
+        found = self.page.get_by_text(text, exact=exact)
+        (found.last if last else found.first).evaluate(
+            "(e, m) => { e.style.scrollMarginTop = m + 'px'; e.scrollIntoView({behavior: 'smooth', block: 'start'}); }", margin)
+        self.rest()
         self.wait(pause)
 
     def slide_to(self, moment, of):
@@ -92,6 +97,8 @@ class Take:
         self.page.mouse.move(x, y, steps=20)
         self.wait(0.4)
         self.page.mouse.click(x, y)
+        self.wait(0.3)
+        self.rest()
 
 
 def open_panel(t, key):
@@ -115,7 +122,7 @@ def agent_answer(t, button=None, question=None, camera="split"):
         box.click()
         box.type(question, delay=35)
         page.keyboard.press("Enter")
-    t.wait(1.5)
+    t.wait(0.4)
     t.cut()
     # An answer is finished when the input's hint comes back and the page text stops changing.
     last, still = "", 0
@@ -152,12 +159,12 @@ def rewind(t):
     while later.is_enabled():
         later.click()
         t.wait(3.5)
-    t.top("The latest record")
-    t.wait(1)
+    t.top("The latest record", pause=3)
 
     left = t.scene(1)
     t.until("Three months later")
-    t.top("Incident: Beta gateway charged customers twice on retries")
+    # Jira's own linked-items box has the same words, higher up; the panel's are the last.
+    t.top("Incident: Beta gateway charged customers twice on retries", last=True)
     t.until("Today, the approval")
     t.top("Approved. Let's sign this week.")
     t.wait(left())
@@ -175,7 +182,7 @@ def rewind(t):
     left = t.scene(3)
     t.top("Already on record elsewhere")
     t.until("Ada had found")
-    t.top("Incident: duplicate charges during payment gateway timeout")
+    t.top("Payment gateway checklist: retry test under timeout")
     t.until("Emma asked")
     t.top("Payment data must stay in the EU for German customers")
     t.until("All of it was")
@@ -193,11 +200,10 @@ def rewind(t):
 
 def pages(t):
     open_panel(t, "SEEDV-1")
-    t.top("Moment 3 of 3", exact=False)
-    t.wait(1)
+    t.top("Pages as they read then", margin=470, pause=3)
     left = t.scene(5)
-    t.wait(1)
     t.glide(t.page.get_by_role("button", name="Earlier"))
+    t.rest()
     t.page.get_by_text("1 later hidden").wait_for(timeout=30000)
     t.wait(left())
     t.end()

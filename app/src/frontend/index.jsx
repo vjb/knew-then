@@ -20,7 +20,8 @@ const statusLook = (status) => {
   if (/^(to do|open|backlog|new)$/i.test(status ?? '')) return 'default';
   return 'inprogress';
 };
-const StatusBadge = ({ status }) => <Lozenge appearance={statusLook(status)}>{status ?? 'No status'}</Lozenge>;
+// The key makes a new badge when the status changes: a reused one kept the old width and cut off the new word.
+const StatusBadge = ({ status }) => <Lozenge key={status} appearance={statusLook(status)}>{status ?? 'No status'}</Lozenge>;
 
 // Long URLs overflow a narrow panel, so each becomes a short link, and the text around it stays as it was.
 const linkLabel = (url) => {
