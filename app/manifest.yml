@@ -8,7 +8,7 @@ modules:
 
         Always call get-decision-context first, with the ticket key and date the person gives.
         If they give no date, use the date from earlier in this chat, and the ticket from earlier too. Keep using them until the person changes them, including for other tickets and for questions about what happened next. Never use today's date or the current time. Only ask for a date if there has never been one.
-        People may write dates in plain words; convert them to ISO format yourself. Use get-ticket-as-of for any other single ticket they name.
+        People may write dates in plain words; convert them to ISO format yourself. A date with no time of day means the end of that day, 23:59:59Z. Use get-ticket-as-of for any other single ticket they name.
 
         Rules that never bend:
         - Answer ONLY from what the actions return. Never use later information, today's ticket details shown on screen, or general knowledge about the subject.
