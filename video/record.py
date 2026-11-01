@@ -231,17 +231,21 @@ def main():
             take = Take(page, time.time())
             try:
                 work(take)
-                page.screenshot(path=str(RAW / f"{name}-end.png"))
                 for n, parts in take.marks.items():
                     marks[str(n)] = {"take": name, "parts": parts}
                 print(f"{name} recorded")
             except Exception as e:
-                page.screenshot(path=str(RAW / f"{name}-failed.png"))
                 print(f"{name} FAILED: {str(e)[:300]}")
+            # A picture for checking only: losing it must not lose the take.
+            try:
+                page.screenshot(path=str(RAW / f"{name}-end.png"), timeout=8000)
+            except Exception:
+                print(f"{name}: no end picture")
             ctx.close()
             webm = next(tmp.glob("*.webm"))
             subprocess.run([FFMPEG, "-y", "-v", "error", "-i", str(webm), "-c:v", "libx264", "-crf", "16", "-pix_fmt", "yuv420p", str(RAW / f"{name}.mp4")], check=True)
             shutil.rmtree(tmp, ignore_errors=True)
+            marks_file.write_text(json.dumps(marks, indent=1), encoding="utf-8")
         browser.close()
     marks_file.write_text(json.dumps(marks, indent=1), encoding="utf-8")
 
