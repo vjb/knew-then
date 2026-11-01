@@ -71,7 +71,7 @@ def main():
     with sync_playwright() as p:
         browser = p.chromium.launch()
         ctx = browser.new_context(storage_state=str(SESSION), viewport={"width": 1920, "height": 1080})
-        for q in QUESTIONS[:1] if pilot else QUESTIONS[-1:] if "--last" in sys.argv else QUESTIONS:
+        for q in QUESTIONS[:1] if pilot else QUESTIONS[-1:] if "--last" in sys.argv else QUESTIONS[3:] if "--rest" in sys.argv else QUESTIONS:
             page = ctx.new_page()
             try:
                 open_at_may_14(page)
