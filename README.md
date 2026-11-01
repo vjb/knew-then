@@ -60,7 +60,7 @@ The sample data is labelled as sample data, here and in the video.
 
 ## How the date lock works
 
-Our action only ever hands the agent the past. Rovo may also give it today's ticket as context, so the rest rests on its instructions. In a test of 15 plain questions across 3 dates, in fresh chats, it used the right date every time and no answer mentioned anything later. That's good evidence on one story, not a guarantee. **This only applies to Ask the Past:** plain Rovo, in the same chat, sees everything.
+Our actions return a ticket rebuilt as of the date they're given, and nothing later. The model chooses that date, so it's the weak point: an action refuses a date that has fallen back on today, and the agent is told to keep the chat's date. Rovo may also give the agent today's ticket as context, so the rest rests on its instructions.
 
 ```mermaid
 flowchart TB
@@ -80,6 +80,7 @@ flowchart TB
 **What the guarantee covers:** the data our app returns. The rebuild logic is in [`app/src/asof.js`](app/src/asof.js), with tests.
 
 **What it doesn't cover:**
+- A model that picks some other wrong date: the check only catches a fall back on today.
 - Rovo draws ticket keys as live chips, so today's title can sit beside a past answer.
 - Jira's own AI summary and linked-items box, on the same page, show today's data.
 - The agent runs inside Rovo, which attaches the open ticket as context (at least its current title and status; how much more isn't known) and may have other Rovo abilities. It's told to use only our action's result, and a model can break that. That test was on an earlier version of its prompt.
@@ -87,7 +88,19 @@ flowchart TB
 
 ## Screens
 
-Real screenshots of the panel are coming once the retest settles the design.
+Real screenshots of the live panel, on sample data.
+
+**Rewound to the day of the decision:**
+
+![The panel rewound to May 14, 2026](docs/rewind-may-14.png)
+
+**Who wasn't there, and what they'd already written:**
+
+![People not in the conversation, and dated comments on earlier tickets](docs/on-record.png)
+
+**A decision that's still open:**
+
+![The panel on an open decision, headed Before you decide](docs/before-you-decide.png)
 
 ## Try it
 

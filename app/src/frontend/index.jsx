@@ -230,7 +230,7 @@ const App = () => {
         // Back to the moment still on screen, so the slider and buttons match it, without fetching it again.
         skipFetch.current = moments[lastGood.current].at;
         setStop(lastGood.current);
-        setFailed("Couldn't load this moment.");
+        setFailed("Couldn't load this moment. Check your connection and try again; this view is still the last moment that loaded.");
         setLoading(false);
       });
     return () => { live = false; };
@@ -290,7 +290,7 @@ const App = () => {
               <Button
                 appearance={moments.length > 1 ? 'primary' : 'default'}
                 isDisabled={loading}
-                onClick={() => rovo.open({ type: 'forge', agentName: 'Ask the Past', agentKey: 'ask-the-past', prompt: asked })}
+                onClick={() => Promise.resolve(rovo.open({ type: 'forge', agentName: 'Ask the Past', agentKey: 'ask-the-past', prompt: asked })).catch(() => setFailed("Rovo couldn't open here. Try it on a wider screen, or open Ask the Past from Rovo chat."))}
               >
                 {ticket.isOpenNow && latest ? "Ask what nobody's asked yet" : 'Ask what nobody asked'}
               </Button>

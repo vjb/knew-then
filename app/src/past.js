@@ -88,7 +88,12 @@ export const buildContext = async (issueKey, asOf, alreadyLoaded) => {
     }
   }));
   // A found ticket must predate this one (Jira's date search is by day); a linked one is shown whenever the link stood.
-  const usable = rebuilt.filter((r) => r && !r.note && !r.error && (linkedKeys.includes(r.issueKey) || new Date(r.created) < new Date(ticket.created)));
+  // A link names a ticket by the key it had then. Show it by its key now, once, and drop what can't be opened or no longer exists.
+  const nowKey = new Map(linkedKeys.map((k, i) => [k, rebuilt[i]?.issueKey]));
+  const seen = new Set();
+  ticket.links = ticket.links.map((l) => ({ ...l, key: nowKey.get(l.key) })).filter((l) => l.key && !seen.has(l.key) && seen.add(l.key));
+  const currentLinked = ticket.links.map((l) => l.key);
+  const usable = rebuilt.filter((r) => r && !r.note && !r.error && (currentLinked.includes(r.issueKey) || new Date(r.created) < new Date(ticket.created)));
   // A moved ticket's old key leads to the same ticket as its new one, so keep one card per ticket.
   const related = [...new Map(usable.map((r) => [r.issueKey, r])).values()];
   related.forEach((r) => { r.statusCategory = categories[r.status?.toLowerCase()]; });
