@@ -148,7 +148,7 @@ export const Film: React.FC = () => {
   return (
     <AbsoluteFill style={{background: NAVY}}>
       <Backdrop />
-      <Audio src={staticFile('music.mp3')} volume={music} />
+      {(plan as {music?: boolean}).music !== false && <Audio src={staticFile('music.mp3')} volume={music} />}
       <Sequence durationInFrames={plan.openFrames}><ColdOpen /></Sequence>
       {scenes.map((s) => (
         <Sequence key={s.n} from={s.from} durationInFrames={s.frames}>

@@ -2,7 +2,7 @@
 // Everything is read as the person asking, so nobody sees a ticket or page they couldn't open anyway.
 // The agent and the panel only ever receive these results, which is what locks them to the past.
 import api, { route } from '@forge/api';
-import { rebuildAsOf, momentsOf, defaultedToNow, absentPeople, pageIdsIn, pageNameFromUrl, versionAsOf, storageToText } from './asof';
+import { rebuildAsOf, linkKeysToCheck, momentsOf, defaultedToNow, absentPeople, pageIdsIn, pageNameFromUrl, versionAsOf, storageToText } from './asof';
 
 const FIELD_LIST = 'summary,description,status,assignee,reporter,priority,labels,duedate,issuelinks,created';
 const STOP_WORDS = new Set(['with', 'from', 'that', 'this', 'should', 'choice', 'decide', 'decision', 'about', 'what', 'which', 'into']);
@@ -28,7 +28,15 @@ const loadTicket = async (issueKey) => {
     readAll((startAt) => route`/rest/api/3/issue/${key}/changelog?startAt=${startAt}&maxResults=100`, 'values'),
     readAll((startAt) => route`/rest/api/3/issue/${key}/comment?startAt=${startAt}&maxResults=100`, 'comments'),
   ]);
-  return { key, fields, histories, comments };
+  // Jira answers an old key with the ticket's current one, which shows that it moved.
+  const movedTo = {};
+  await Promise.all(linkKeysToCheck({ fields, histories }).map(async (old) => {
+    const moved = await api.asUser().requestJira(route`/rest/api/3/issue/${old}?fields=summary`).catch(() => null);
+    if (!moved?.ok) return;
+    const current = (await moved.json()).key;
+    if (current !== old) movedTo[old] = current;
+  }));
+  return { key, fields, histories, comments, movedTo };
 };
 
 // Earlier tickets in the same project sharing words with any title this ticket had by then.

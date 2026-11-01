@@ -52,15 +52,17 @@ const withoutRepeats = (histories) => {
 
 // A link's state on a date is set by its last recorded event up to that date.
 // A link with no events at all has unknown timing, so it stays.
-const linksAsOf = (fields, histories, when) => {
+// History names a ticket by the key it had then, so a moved ticket's events are matched through its current key.
+const linksAsOf = (fields, histories, when, movedTo = {}) => {
   const events = new Map();
   for (const h of [...histories].sort((a, b) => new Date(a.created) - new Date(b.created))) {
     for (const item of h.items) {
       if (item.field !== 'Link') continue;
-      const key = item.to ?? item.from;
-      if (!key) continue;
+      const oldKey = item.to ?? item.from;
+      if (!oldKey) continue;
+      const key = movedTo[oldKey] ?? oldKey;
       if (!events.has(key)) events.set(key, []);
-      events.get(key).push({ at: new Date(h.created), added: Boolean(item.to), relation: relationFrom(item.to ? item.toString : item.fromString, key) });
+      events.get(key).push({ at: new Date(h.created), added: Boolean(item.to), relation: relationFrom(item.to ? item.toString : item.fromString, oldKey) });
     }
   }
   const links = new Map();
@@ -77,7 +79,14 @@ const linksAsOf = (fields, histories, when) => {
   return [...links.values()];
 };
 
-export const rebuildAsOf = ({ key, fields, histories, comments }, asOf) => {
+// The keys named in a ticket's link history that aren't among its links today: any of them may be a moved ticket's old key.
+export const linkKeysToCheck = ({ fields, histories }) => {
+  const now = new Set((fields.issuelinks ?? []).map((l) => (l.outwardIssue ?? l.inwardIssue).key));
+  const named = histories.flatMap((h) => h.items.filter((i) => i.field === 'Link').map((i) => i.to ?? i.from));
+  return [...new Set(named)].filter((k) => k && !now.has(k));
+};
+
+export const rebuildAsOf = ({ key, fields, histories, comments, movedTo }, asOf) => {
   const when = new Date(asOf);
   if (Number.isNaN(when.getTime())) return { error: 'That date could not be read.' };
   if (new Date(fields.created) > when) return { issueKey: key, asOf, note: 'This ticket did not exist yet on that date.' };
@@ -114,7 +123,7 @@ export const rebuildAsOf = ({ key, fields, histories, comments }, asOf) => {
     ...state,
     pastTitles,
     isOpenNow,
-    links: linksAsOf(fields, histories, when),
+    links: linksAsOf(fields, histories, when, movedTo),
     comments: visible.map((c) => {
       const base = { author: c.author?.displayName ?? 'Unknown', isPerson: c.author?.accountType === 'atlassian', created: c.created };
       // Jira keeps no old comment text, so a later edit means we can't know what it said then.

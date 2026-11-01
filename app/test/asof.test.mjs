@@ -241,3 +241,15 @@ test('list items keep a bullet', () => {
   const list = { type: 'doc', content: [{ type: 'bulletList', content: [{ type: 'listItem', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'One' }] }] }] }] };
   assert.equal(docToText(list), '• One\n');
 });
+
+test('a link to a ticket that later moved appears only from the day it was added', () => {
+  const moved = {
+    key: 'T-2',
+    fields: { created: '2023-01-01T00:00:00Z', summary: 'S', status: { name: 'Done' }, labels: [], issuelinks: [{ type: { outward: 'clones' }, outwardIssue: { key: 'NEW-14' } }] },
+    histories: [{ created: '2023-03-29T00:00:00Z', items: [{ field: 'Link', to: 'OLD-7', toString: 'This issue clones OLD-7' }] }],
+    comments: [],
+    movedTo: { 'OLD-7': 'NEW-14' },
+  };
+  assert.deepEqual(rebuildAsOf(moved, '2023-02-01T00:00:00Z').links, []);
+  assert.deepEqual(rebuildAsOf(moved, '2023-04-01T00:00:00Z').links, [{ key: 'NEW-14', relation: 'clones' }]);
+});

@@ -81,6 +81,7 @@ flowchart TB
 
 **What it doesn't cover:**
 - A model that picks some other wrong date: the check only catches a fall back on today.
+- On an open decision, the agent reads as of the ticket's last change, so it misses later changes on related tickets. The panel shows them.
 - Rovo draws ticket keys as live chips, so today's title can sit beside a past answer.
 - Jira's own AI summary and linked-items box, on the same page, show today's data.
 - The agent runs inside Rovo, which attaches the open ticket as context (at least its current title and status; how much more isn't known) and may have other Rovo abilities. It's told to use only our action's result, and a model can break that. That test was on an earlier version of its prompt.
