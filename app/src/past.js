@@ -72,17 +72,20 @@ const statusCategories = async () => {
 };
 
 // One rebuilt ticket plus everything around it on that date.
-export const buildContext = async (issueKey, asOf, alreadyLoaded) => {
+export const buildContext = async (issueKey, asOf, alreadyLoaded, { forPanel = false } = {}) => {
   const loaded = alreadyLoaded ?? await loadTicket(issueKey);
   const ticket = rebuildAsOf(loaded, asOf);
   if (ticket.error || ticket.note) return { ticket };
+  // On an open ticket's latest moment the panel is about the present, so what surrounds it is read as of now,
+  // not as of the ticket's own last edit. The agent's actions never take this path: they stay on the date asked for.
+  const around = forPanel && ticket.isOpenNow ? new Date().toISOString() : asOf;
   const linkedKeys = [...new Set(ticket.links.map((l) => l.key))];
   const foundKeys = (await findRelatedKeys(ticket, asOf)).filter((k) => !linkedKeys.includes(k));
   const categories = await statusCategories();
   ticket.statusCategory = categories[ticket.status?.toLowerCase()];
   const rebuilt = await Promise.all([...linkedKeys, ...foundKeys].map(async (k) => {
     try {
-      return rebuildAsOf(await loadTicket(k), asOf);
+      return rebuildAsOf(await loadTicket(k), around);
     } catch {
       return null;
     }
@@ -97,7 +100,7 @@ export const buildContext = async (issueKey, asOf, alreadyLoaded) => {
   // A moved ticket's old key leads to the same ticket as its new one, so keep one card per ticket.
   const related = [...new Map(usable.map((r) => [r.issueKey, r])).values()];
   related.forEach((r) => { r.statusCategory = categories[r.status?.toLowerCase()]; });
-  const pages = await Promise.all(pageIdsIn(ticket).map(async (id) => ({ name: pageNameFromUrl(ticket, id), ...await pageAsOf(id, asOf).catch(() => ({ id, unavailable: `Could not read page ${id}.` })) })));
+  const pages = await Promise.all(pageIdsIn(ticket).map(async (id) => ({ name: pageNameFromUrl(ticket, id), ...await pageAsOf(id, around).catch(() => ({ id, unavailable: `Could not read page ${id}.` })) })));
   // No moments here: they list later events, and this also goes to the agent.
   return { ticket, related, pages, absent: absentPeople(ticket, related) };
 };
@@ -107,7 +110,7 @@ export const getOpening = async (issueKey, wantedAt) => {
   const loaded = await loadTicket(issueKey);
   const moments = momentsOf(loaded);
   const at = moments.some((m) => m.at === wantedAt) ? wantedAt : moments[moments.length - 1].at;
-  return { moments, at, view: await buildContext(issueKey, at, loaded) };
+  return { moments, at, view: await buildContext(issueKey, at, loaded, { forPanel: true }) };
 };
 
 // The two Rovo actions. Failures go back as text so the agent can say what went wrong.

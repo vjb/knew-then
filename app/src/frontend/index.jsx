@@ -191,6 +191,7 @@ const App = () => {
   const [rovoOn, setRovoOn] = useState(false);
   const skipFetch = useRef(null);
   const lastGood = useRef(0);
+  const wanted = useRef(null);
 
   // Ask once whether this site has Rovo; if the check itself fails, leave the button out.
   useEffect(() => {
@@ -228,6 +229,7 @@ const App = () => {
       .catch(() => {
         if (!live) return;
         // Back to the moment still on screen, so the slider and buttons match it, without fetching it again.
+        wanted.current = stop;
         skipFetch.current = moments[lastGood.current].at;
         setStop(lastGood.current);
         setFailed("Couldn't load this moment. Check your connection and try again; this view is still the last moment that loaded.");
@@ -239,7 +241,16 @@ const App = () => {
   const retry = failed && (
     <SectionMessage appearance="error">
       <Text>{failed}</Text>
-      <Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>
+      <Button onClick={() => {
+        // After a failed move, try that moment again; otherwise reload from the start.
+        if (moments && wanted.current !== null) {
+          setFailed(null);
+          setStop(wanted.current);
+          wanted.current = null;
+        } else {
+          setAttempt(attempt + 1);
+        }
+      }}>Try again</Button>
     </SectionMessage>
   );
 
