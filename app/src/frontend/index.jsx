@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import ForgeReconciler, { Button, Heading, Inline, Label, Link, Lozenge, Range, SectionMessage, Spinner, Stack, Strong, Text, useProductContext } from '@forge/react';
 import { invoke, rovo } from '@forge/bridge';
 
@@ -173,6 +173,7 @@ const App = () => {
   const [failed, setFailed] = useState(null);
   const [attempt, setAttempt] = useState(0);
   const [rovoOn, setRovoOn] = useState(false);
+  const skipFetch = useRef(null);
 
   // Ask once whether this site has Rovo; if the check itself fails, leave the button out.
   useEffect(() => {
@@ -183,10 +184,11 @@ const App = () => {
   useEffect(() => {
     if (!issueKey) return;
     setFailed(null);
-    invoke('getMoments', { issueKey }).then((m) => {
-      const kept = m.findIndex((x) => x.at === remembered(issueKey));
-      // The stop goes first, so the view is fetched once, for the right moment.
-      setStop(kept >= 0 ? kept : m.length - 1);
+    invoke('getOpening', { issueKey, wantedAt: remembered(issueKey) }).then(({ moments: m, at, view: first }) => {
+      // The first view arrives with the stops, so nothing is fetched twice.
+      skipFetch.current = at;
+      setStop(m.findIndex((x) => x.at === at));
+      setView(first);
       setMoments(m);
     }).catch(() => setFailed("Couldn't read this ticket's history."));
   }, [issueKey, attempt]);
@@ -195,6 +197,10 @@ const App = () => {
   // arrives, so the page doesn't jump, and the check drops answers to older requests.
   useEffect(() => {
     if (!moments) return undefined;
+    if (skipFetch.current === moments[stop].at) {
+      skipFetch.current = null;
+      return undefined;
+    }
     let live = true;
     setLoading(true);
     setFailed(null);

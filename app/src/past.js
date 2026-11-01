@@ -41,7 +41,7 @@ const findRelatedKeys = async (ticket, asOf) => {
   const res = await api.asUser().requestJira(route`/rest/api/3/search/jql`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ jql, maxResults: 8, fields: ['summary'] }),
+    body: JSON.stringify({ jql, maxResults: 6, fields: ['summary'] }),
   });
   if (!res.ok) return [];
   return (await res.json()).issues.map((i) => i.key);
@@ -60,8 +60,8 @@ const pageAsOf = async (id, asOf) => {
 };
 
 // One rebuilt ticket plus everything around it on that date.
-export const buildContext = async (issueKey, asOf) => {
-  const loaded = await loadTicket(issueKey);
+export const buildContext = async (issueKey, asOf, alreadyLoaded) => {
+  const loaded = alreadyLoaded ?? await loadTicket(issueKey);
   const ticket = rebuildAsOf(loaded, asOf);
   if (ticket.error || ticket.note) return { ticket };
   const linkedKeys = ticket.links.map((l) => l.key);
@@ -80,6 +80,14 @@ export const buildContext = async (issueKey, asOf) => {
   return { ticket, related, pages, absent: absentPeople(ticket, related) };
 };
 
+// The panel's first call: the stops and the first view together, in one request, reading the ticket once.
+export const getOpening = async (issueKey, wantedAt) => {
+  const loaded = await loadTicket(issueKey);
+  const moments = momentsOf(loaded);
+  const at = moments.some((m) => m.at === wantedAt) ? wantedAt : moments[moments.length - 1].at;
+  return { moments, at, view: await buildContext(issueKey, at, loaded) };
+};
+
 // The two Rovo actions. Failures go back as text so the agent can say what went wrong.
 const guarded = (name, work) => async (input) => {
   console.log(`${name} called: ${input.issueKey} ${input.asOf}`);
@@ -95,5 +103,3 @@ export const getTicketAsOf = guarded('get-ticket-as-of', async ({ issueKey, asOf
 
 export const getDecisionContext = guarded('get-decision-context', ({ issueKey, asOf }) => buildContext(issueKey, asOf));
 
-// The slider's stops for the panel.
-export const getMoments = async (issueKey) => momentsOf(await loadTicket(issueKey));

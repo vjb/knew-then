@@ -1,10 +1,10 @@
 import Resolver from '@forge/resolver';
-import { buildContext, getMoments } from '../past';
+import { buildContext, getOpening } from '../past';
 
 const resolver = new Resolver();
 
-// The panel asks for the slider's stops first, then for the view at each stop.
-resolver.define('getMoments', ({ payload }) => getMoments(payload.issueKey));
+// The panel's first call brings the slider's stops and the first view together; later moves fetch one view each.
+resolver.define('getOpening', ({ payload }) => getOpening(payload.issueKey, payload.wantedAt));
 
 resolver.define('getView', ({ payload }) => buildContext(payload.issueKey, payload.asOf));
 
