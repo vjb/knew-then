@@ -13,7 +13,7 @@ Each `Beat` is what fills the frame while those words are said. The camera frame
 - Beat "Three months later": in "Said so far", Alana Grant's approval, and Ada Isadora's comment below it.
 
 ## 2. Rewind (0:20)
-> Good teams ask a blameless question: what did we actually know at the time? Jira only shows you today. Knew Then rewinds the ticket. This is the day it was approved. The incident, and the angry comment, are gone. On this day, they hadn't happened.
+> Good teams ask a blameless question: what did we actually know at the time? Jira only shows you today. Knew Then rewinds the ticket. This is the day it was approved. The incident and the angry comment are gone. On this day, they hadn't happened.
 
 - Beat "blameless question", "only shows you today": the animated timeline, running backward.
 - Beat "rewinds the ticket": the time bar, tinted for the present. Click Earlier, twice.

@@ -59,13 +59,27 @@ const pageAsOf = async (id, asOf) => {
   return { id, title: body.title, version, laterVersionsHidden, text: storageToText(body.body?.storage?.value) };
 };
 
+// Jira's own category for each status name, since change history only gives a past status's name.
+// If this can't be read, the panel falls back on common names.
+const statusCategories = async () => {
+  try {
+    const res = await api.asUser().requestJira(route`/rest/api/3/status`);
+    if (!res.ok) return {};
+    return Object.fromEntries((await res.json()).map((s) => [s.name.toLowerCase(), s.statusCategory?.key]));
+  } catch {
+    return {};
+  }
+};
+
 // One rebuilt ticket plus everything around it on that date.
 export const buildContext = async (issueKey, asOf, alreadyLoaded) => {
   const loaded = alreadyLoaded ?? await loadTicket(issueKey);
   const ticket = rebuildAsOf(loaded, asOf);
   if (ticket.error || ticket.note) return { ticket };
-  const linkedKeys = ticket.links.map((l) => l.key);
+  const linkedKeys = [...new Set(ticket.links.map((l) => l.key))];
   const foundKeys = (await findRelatedKeys(ticket, asOf)).filter((k) => !linkedKeys.includes(k));
+  const categories = await statusCategories();
+  ticket.statusCategory = categories[ticket.status?.toLowerCase()];
   const rebuilt = await Promise.all([...linkedKeys, ...foundKeys].map(async (k) => {
     try {
       return rebuildAsOf(await loadTicket(k), asOf);
@@ -74,7 +88,10 @@ export const buildContext = async (issueKey, asOf, alreadyLoaded) => {
     }
   }));
   // A found ticket must predate this one (Jira's date search is by day); a linked one is shown whenever the link stood.
-  const related = rebuilt.filter((r) => r && !r.note && !r.error && (linkedKeys.includes(r.issueKey) || new Date(r.created) < new Date(ticket.created)));
+  const usable = rebuilt.filter((r) => r && !r.note && !r.error && (linkedKeys.includes(r.issueKey) || new Date(r.created) < new Date(ticket.created)));
+  // A moved ticket's old key leads to the same ticket as its new one, so keep one card per ticket.
+  const related = [...new Map(usable.map((r) => [r.issueKey, r])).values()];
+  related.forEach((r) => { r.statusCategory = categories[r.status?.toLowerCase()]; });
   const pages = await Promise.all(pageIdsIn(ticket).map(async (id) => ({ name: pageNameFromUrl(ticket, id), ...await pageAsOf(id, asOf).catch(() => ({ id, unavailable: `Could not read page ${id}.` })) })));
   // No moments here: they list later events, and this also goes to the agent.
   return { ticket, related, pages, absent: absentPeople(ticket, related) };

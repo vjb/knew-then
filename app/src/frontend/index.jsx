@@ -21,13 +21,16 @@ const card = xcss({ padding: 'space.150', borderRadius: 'border.radius.200', bor
 const quote = xcss({ padding: 'space.100', borderRadius: 'border.radius', backgroundColor: 'color.background.neutral' });
 
 // Status colors follow Jira's usual meaning; the word stays, so color is never the only signal.
-const statusLook = (status) => {
+const statusLook = (status, category) => {
+  if (category === 'done') return 'success';
+  if (category === 'new') return 'default';
+  if (category === 'indeterminate') return 'inprogress';
   if (/^(done|closed|resolved|complete|completed|launch|launched|shipped)$/i.test(status ?? '')) return 'success';
   if (/^(to do|open|backlog|new)$/i.test(status ?? '')) return 'default';
   return 'inprogress';
 };
 // The key makes a new badge when the status changes: a reused one kept the old width and cut off the new word.
-const StatusBadge = ({ status }) => <Lozenge key={status} appearance={statusLook(status)}>{status ?? 'No status'}</Lozenge>;
+const StatusBadge = ({ status, category }) => <Lozenge key={status} appearance={statusLook(status, category)}>{status ?? 'No status'}</Lozenge>;
 
 // Long URLs overflow a narrow panel, so each becomes a short link, and the text around it stays as it was.
 const linkLabel = (url) => {
@@ -65,7 +68,7 @@ const RelatedTicket = ({ ticket }) => (
     <Stack space="space.100">
       <Inline space="space.100" alignBlock="center" shouldWrap>
         <TicketLink issueKey={ticket.issueKey} />
-        <StatusBadge status={ticket.status} />
+        <StatusBadge status={ticket.status} category={ticket.statusCategory} />
       </Inline>
       <Text><Strong>{ticket.summary}</Strong></Text>
       {ticket.comments.filter((c) => c.text && c.isPerson).map((c) => <Said key={c.created} comment={c} />)}
@@ -118,7 +121,7 @@ const View = ({ view }) => {
         <Stack space="space.100">
           <Heading size="small">{ticket.issueKey}: {ticket.summary}</Heading>
           <Inline space="space.100" alignBlock="center" shouldWrap>
-            <StatusBadge status={ticket.status} />
+            <StatusBadge status={ticket.status} category={ticket.statusCategory} />
             <Text>{ticket.assignee ? `Assigned to ${ticket.assignee}` : 'Unassigned'}</Text>
           </Inline>
           <Details ticket={ticket} />
@@ -270,15 +273,15 @@ const App = () => {
           {moments.length > 1 && (
             <>
               <Label labelFor="moment-slider">Moment in this ticket's history</Label>
-              <Range id="moment-slider" min={1} max={moments.length} step={1} value={stop + 1} onChange={(v) => setStop(Number(v) - 1)} />
+              <Range id="moment-slider" min={1} max={moments.length} step={1} value={stop + 1} isDisabled={loading} onChange={(v) => setStop(Number(v) - 1)} />
             </>
           )}
           {hidden && <Text><Strong>Hidden because they came later:</Strong> {count(ticket.laterChangesHidden, 'change')}, {count(ticket.laterCommentsHidden, 'comment')}.</Text>}
           <Inline space="space.100" alignBlock="center" spread="space-between" shouldWrap>
             {moments.length > 1 ? (
               <Inline space="space.100" alignBlock="center" shouldWrap>
-                <Button isDisabled={stop === 0 || loading} onClick={() => setStop(stop - 1)}>Earlier</Button>
-                <Button isDisabled={latest || loading} onClick={() => setStop(stop + 1)}>Later</Button>
+                <Button isDisabled={stop === 0} onClick={() => { if (!loading) setStop(stop - 1); }}>Earlier</Button>
+                <Button isDisabled={latest} onClick={() => { if (!loading) setStop(stop + 1); }}>Later</Button>
                 {loading && <Spinner size="small" label="Rewinding" />}
                 {loading && <Text>Going to {when}...</Text>}
               </Inline>
@@ -286,6 +289,7 @@ const App = () => {
             {rovoOn && ticket && !ticket.note && !ticket.error && (
               <Button
                 appearance="primary"
+                isDisabled={loading}
                 onClick={() => rovo.open({ type: 'forge', agentName: 'Ask the Past', agentKey: 'ask-the-past', prompt: asked })}
               >
                 {ticket.isOpenNow && latest ? "Ask what nobody's asked yet" : 'Ask what nobody asked'}

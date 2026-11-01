@@ -144,7 +144,7 @@ export const Film: React.FC = () => {
   const f = useCurrentFrame();
   // Music sits under the voice, and comes up alone at the open and the close.
   const lastStart = scenes[scenes.length - 1].from;
-  const music = interpolate(f, [0, plan.openFrames, plan.openFrames + 30, lastStart, lastStart + 40, plan.totalFrames - 45, plan.totalFrames], [0.5, 0.5, 0.1, 0.1, 0.3, 0.3, 0], {extrapolateRight: 'clamp'});
+  const music = interpolate(f, [0, plan.openFrames, plan.openFrames + 30, lastStart, lastStart + 40, plan.totalFrames - 90, plan.totalFrames], [0.32, 0.32, 0.1, 0.1, 0.18, 0.18, 0], {extrapolateRight: 'clamp'});
   return (
     <AbsoluteFill style={{background: NAVY}}>
       <Backdrop />

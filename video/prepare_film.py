@@ -23,7 +23,7 @@ CAMERAS = {
               {"x": 1482, "y": 60, "w": 438, "h": 563, "dx": 1115, "dy": 40, "dw": 745, "dh": 956}],
 }
 # What the crop leaves out, said on screen.
-NOTE = {5: "Rewound to February 10, 2026  ·  a real page on the demo site"}
+NOTE = {5: "A cited Confluence page, stepping back to February 10, 2026"}
 KICKER = {1: "TODAY", 2: "REWIND", 3: "ON RECORD", 4: "EVERY FIELD", 5: "PAGES TOO", 6: "THE AGENT", 7: "THE AGENT", 8: "STILL OPEN", 9: "STILL OPEN", 10: "BEFORE YOU DECIDE"}
 
 
