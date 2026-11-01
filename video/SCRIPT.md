@@ -30,7 +30,7 @@ Each `Beat` is what fills the frame while those words are said. The camera frame
 - Beat "None of them": the "Who wasn't in this conversation" box.
 
 ## 4. Every field (1:07)
-> Every field rewinds. A week before the approval, this was still an open question, and still in progress.
+> Every field rewinds. Days before the approval, this was still an open question, and still in progress.
 
 - Beat: Earlier, to May 8. The ticket card's title becomes "Decision: which payment gateway for checkout?" and its status In Progress.
 

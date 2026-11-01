@@ -26,6 +26,7 @@ FFMPEG = shutil.which("ffmpeg") or str(next(LINKS.rglob("ffmpeg.exe")))
 SIZE = {"width": 1920, "height": 1080}
 VIDEO = {"width": 1920, "height": 1080}
 LENGTH = {s[0]: seconds(narrate(s[2])) + 0.5 for s in scenes()}
+SAID = {s[0]: s[2] for s in scenes()}
 
 # Headless browsers draw no pointer, so the page gets one, moved by the same mouse events as the clicks.
 POINTER = """
@@ -45,22 +46,29 @@ class Take:
     def now(self):
         return time.time() - self.began
 
-    def scene(self, n):
+    def scene(self, n, camera="panel"):
         """Starts a scene, and returns a helper for the time left in its narration."""
-        self.marks[n] = [[self.now(), None]]
-        self.finish = self.now() + LENGTH[n]
+        self.n, self.camera = n, camera
+        self.marks[n] = [[self.now(), None, camera]]
+        self.started = self.now()
         self.cut_total = 0
-        return lambda: max(0, self.finish + self.cut_total - self.now())
+        return lambda: max(0, self.started + self.cut_total + LENGTH[n] - self.now())
 
-    def cut(self, n):
-        self.marks[n][-1][1] = self.now()
+    def until(self, phrase):
+        """Waits for the moment the narration reaches these words, reckoned by their place in the text."""
+        said = SAID[self.n]
+        at = said.index(phrase) / len(said) * (LENGTH[self.n] - 0.5)
+        self.wait(self.started + self.cut_total + at - self.now())
 
-    def resume(self, n):
-        self.cut_total += self.now() - self.marks[n][-1][1]
-        self.marks[n].append([self.now(), None])
+    def cut(self):
+        self.marks[self.n][-1][1] = self.now()
 
-    def end(self, n):
-        self.marks[n][-1][1] = self.now()
+    def resume(self, camera=None):
+        self.cut_total += self.now() - self.marks[self.n][-1][1]
+        self.marks[self.n].append([self.now(), None, camera or self.camera])
+
+    def end(self):
+        self.marks[self.n][-1][1] = self.now()
 
     def wait(self, seconds_):
         self.page.wait_for_timeout(max(0, seconds_) * 1000)
@@ -70,11 +78,20 @@ class Take:
         self.wait(0.5)
         locator.first.click()
 
-    def scroll_to(self, text, pause=0.8):
-        self.page.get_by_text(text, exact=True).first.evaluate("e => e.scrollIntoView({behavior: 'smooth', block: 'start'})")
+    def top(self, text, exact=True, pause=0.8):
+        """Scrolls the real page so this text sits at the top of the film's crop, leaving what's above it out of frame."""
+        self.page.get_by_text(text, exact=exact).first.evaluate(
+            "e => { e.style.scrollMarginTop = '125px'; e.scrollIntoView({behavior: 'smooth', block: 'start'}); }")
         self.wait(pause)
-        self.page.mouse.wheel(0, -70)
-        self.wait(pause)
+
+    def slide_to(self, moment, of):
+        """Clicks the slider's track at a moment in the ticket's history, as a person would."""
+        box = self.page.get_by_label("Moment in this ticket's history").first.bounding_box()
+        x = box["x"] + 8 + (box["width"] - 16) * (moment - 1) / (of - 1)
+        y = box["y"] + box["height"] / 2
+        self.page.mouse.move(x, y, steps=20)
+        self.wait(0.4)
+        self.page.mouse.click(x, y)
 
 
 def open_panel(t, key):
@@ -88,7 +105,7 @@ def open_panel(t, key):
     page.wait_for_timeout(1500)
 
 
-def agent_answer(t, n, button=None, question=None):
+def agent_answer(t, button=None, question=None, camera="split"):
     """Asks, cuts the wait, and resumes when the answer's in."""
     page = t.page
     if button:
@@ -99,7 +116,7 @@ def agent_answer(t, n, button=None, question=None):
         box.type(question, delay=35)
         page.keyboard.press("Enter")
     t.wait(1.5)
-    t.cut(n)
+    t.cut()
     # An answer is finished when the input's hint comes back and the page text stops changing.
     last, still = "", 0
     for _ in range(40):
@@ -109,13 +126,18 @@ def agent_answer(t, n, button=None, question=None):
         last = body
         if still >= 3:
             break
-    t.resume(n)
+    # The pointer rests at the chat's edge, off the words.
+    page.mouse.move(1905, 500)
+    t.wait(0.3)
+    t.resume(camera)
 
 
-def chat_read(t, left, steps=3):
-    """Scrolls the chat up to the newest answer's start, then down slowly enough to read."""
-    t.page.mouse.move(1650, 500)
-    t.page.mouse.wheel(0, -1500)
+def chat_read(t, left, start=None, steps=3):
+    """Scrolls the chat to the start of the newest exchange, then down slowly enough to read."""
+    if start:
+        t.page.get_by_text(start, exact=False).last.evaluate("e => e.scrollIntoView({block: 'start'})")
+    else:
+        t.page.mouse.wheel(0, -1500)
     each = max(1.0, left / (steps + 1))
     t.wait(each)
     for _ in range(steps):
@@ -130,85 +152,101 @@ def rewind(t):
     while later.is_enabled():
         later.click()
         t.wait(3.5)
-    t.scroll_to("Knew Then")
-    t.wait(1.5)
+    t.top("The latest record")
+    t.wait(1)
 
     left = t.scene(1)
+    t.until("Three months later")
+    t.top("Incident: Beta gateway charged customers twice on retries")
+    t.until("Today, the approval")
+    t.top("Approved. Let's sign this week.")
     t.wait(left())
-    t.end(1)
+    t.end()
 
     left = t.scene(2)
-    t.wait(left() - 11)
-    t.glide(t.page.get_by_role("button", name="Earlier"))
-    t.page.get_by_text("Moment 7 of 8", exact=False).wait_for(timeout=30000)
-    t.wait(1.5)
-    t.glide(t.page.get_by_role("button", name="Earlier"))
+    # Under the timeline graphic, so this move isn't seen.
+    t.top("The latest record")
+    t.until("Jira only shows")
+    t.slide_to(6, 8)
     t.page.get_by_text("What was known on May 14, 2026").wait_for(timeout=30000)
     t.wait(left())
-    t.end(2)
+    t.end()
 
     left = t.scene(3)
-    t.scroll_to("Who wasn't in this conversation")
-    t.wait(left() * 0.35)
-    t.scroll_to("Already on record elsewhere")
+    t.top("Already on record elsewhere")
+    t.until("Ada had found")
+    t.top("Incident: duplicate charges during payment gateway timeout")
+    t.until("Emma asked")
+    t.top("Payment data must stay in the EU for German customers")
+    t.until("All of it was")
+    t.top("Who wasn't in this conversation")
     t.wait(left())
-    t.end(3)
+    t.end()
+
+    left = t.scene(4)
+    t.top("What was known on May 14, 2026")
+    t.slide_to(3, 8)
+    t.page.get_by_text("What was known on May 8, 2026").wait_for(timeout=30000)
+    t.wait(left())
+    t.end()
 
 
 def pages(t):
     open_panel(t, "SEEDV-1")
-    t.page.get_by_text("Knew Then", exact=True).first.evaluate("e => e.scrollIntoView({block: 'start'})")
-    t.page.mouse.wheel(0, 200)
+    t.top("Moment 3 of 3", exact=False)
     t.wait(1)
-    left = t.scene(4)
+    left = t.scene(5)
+    t.wait(1)
     t.glide(t.page.get_by_role("button", name="Earlier"))
+    t.page.get_by_text("1 later hidden").wait_for(timeout=30000)
     t.wait(left())
-    t.end(4)
+    t.end()
 
 
 def agent(t):
     open_panel(t, "NWD-4")
     # Rewinds without narration: this take is about the agent.
-    for _ in range(8):
-        if t.page.get_by_text("What was known on May 14, 2026").count():
-            break
-        t.page.get_by_role("button", name="Earlier").click()
-        t.wait(3.5)
-    t.page.get_by_role("button", name="Ask what nobody asked").scroll_into_view_if_needed()
+    t.top("Moment in this ticket's history")
+    t.slide_to(6, 8)
+    t.page.get_by_text("What was known on May 14, 2026").wait_for(timeout=30000)
+    t.top("What was known on May 14, 2026")
     t.wait(1.5)
-    left = t.scene(5)
-    agent_answer(t, 5, button="Ask what nobody asked")
-    chat_read(t, left())
-    t.end(5)
-
     left = t.scene(6)
-    agent_answer(t, 6, question="Did this gateway go on to cause an incident?")
-    t.wait(left())
-    t.end(6)
+    t.until("It raises")
+    agent_answer(t, button="Ask what nobody asked")
+    chat_read(t, left(), start="What should have been asked about NWD-4")
+    t.end()
+
+    left = t.scene(7, camera="split")
+    question = "Did this gateway go on to cause an incident?"
+    agent_answer(t, question=question)
+    chat_read(t, left(), start=question, steps=1)
+    t.end()
 
 
 def live(t):
     open_panel(t, "NWD-6")
-    t.page.mouse.move(600, 300)
-    t.page.get_by_text("Decision: which payment gateway for the EU launch?").first.evaluate("e => e.scrollIntoView({block: 'center'})")
+    t.top("Before you decide")
     t.wait(1.5)
-    left = t.scene(7)
-    t.wait(left() * 0.45)
-    t.scroll_to("Knew Then")
-    t.wait(left())
-    t.end(7)
-
     left = t.scene(8)
-    t.scroll_to("Worth bringing in")
-    t.wait(left() * 0.5)
-    t.scroll_to("Already on record elsewhere")
+    t.until("A new gateway")
+    t.top("Said so far")
     t.wait(left())
-    t.end(8)
+    t.end()
 
     left = t.scene(9)
-    agent_answer(t, 9, button="Ask what nobody's asked yet")
-    chat_read(t, left())
-    t.end(9)
+    t.top("Worth bringing in")
+    t.until("and what's on record")
+    t.top("Already on record elsewhere")
+    t.wait(left())
+    t.end()
+
+    left = t.scene(10)
+    t.top("Before you decide")
+    t.wait(1)
+    agent_answer(t, button="Ask what nobody's asked yet")
+    chat_read(t, left(), start="What should we be asking about NWD-6")
+    t.end()
 
 
 TAKES = {"rewind": (rewind, "alias1"), "pages": (pages, "alias2"), "agent": (agent, "alias1"), "live": (live, "alias1")}
