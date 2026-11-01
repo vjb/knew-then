@@ -21,7 +21,7 @@ On a decision that's still open, the same view becomes **Before you decide**, wh
 | Before you decide | Works | Claude; a persona also viewed it |
 | No Rovo on the site | Works | Claude, on a second site, on one trivial ticket |
 | Latest fixes | Awaiting retest | Deployed; [round 3](https://github.com/vjb/studio/blob/main/instances/codegeist/round3.json) running |
-| Video | Pipeline works | One real scene recorded; final cut not made |
+| Video | Draft from real footage | Three-act recut in progress; mock judge criticized the first cut |
 
 **Findings:** 31 from independent testers. 23 fixed, 4 signed off as won't-fix, 4 open. [See them all](https://github.com/vjb/knew-then/issues?q=is%3Aissue).
 

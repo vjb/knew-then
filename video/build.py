@@ -21,7 +21,6 @@ ENV = HERE.parent.parent / "studio" / ".env"
 AUDIO, RAW, OUT = HERE / "audio", HERE / "raw", HERE / "out"
 VOICE = "XrExE9yKIg1WjnnlVkGX"  # Matilda: knowledgeable, professional
 W, H = 1920, 1080
-TITLE_SCENES = {1, 8}
 FONT = "C:/Windows/Fonts/segoeui.ttf"
 FONT_BOLD = "C:/Windows/Fonts/segoeuib.ttf"
 LINKS = Path(os.environ["LOCALAPPDATA"]) / "Microsoft" / "WinGet" / "Packages"
@@ -115,27 +114,32 @@ def captions(all_scenes, durations):
 
 def clip(n, title, said, audio, dur):
     out = OUT / f"scene{n}.mp4"
-    video, still = RAW / f"scene{n}.mp4", RAW / f"scene{n}.png"
+    still = RAW / f"scene{n}.png"
     common = ["-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", "30", "-c:a", "aac", "-t", f"{dur:.2f}", "-shortest", str(out)]
     fit = f"scale={W}:{H}:force_original_aspect_ratio=decrease,pad={W}:{H}:(ow-iw)/2:(oh-ih)/2:white"
-    if video.exists():
-        # The last moments show the result, so the narration lines up with the end of the recording.
-        # A recording shorter than its narration holds its last frame, so nothing is sped up or invented.
-        start = max(0.0, seconds(video) - dur)
-        label = OUT / "sample-label.png"
-        tag = Image.new("RGBA", (300, 56), (0, 0, 0, 0))
-        ImageDraw.Draw(tag).rounded_rectangle((0, 0, 299, 55), 10, fill=(12, 35, 64, 235))
-        ImageDraw.Draw(tag).text((150, 28), "Sample data", font=ImageFont.truetype(FONT_BOLD, 28), fill="white", anchor="mm")
+    marks_file = RAW / "marks.json"
+    mark = json.loads(marks_file.read_text(encoding="utf-8")).get(str(n)) if marks_file.exists() else None
+    if mark:
+        # Only the marked stretches are kept. A short take holds its last frame, so nothing is sped up or invented.
+        shortened = len(mark["parts"]) > 1
+        text = "Sample data  |  agent wait shortened" if shortened else "Sample data"
+        width = 610 if shortened else 300
+        label = OUT / f"label{n}.png"
+        tag = Image.new("RGBA", (width, 56), (0, 0, 0, 0))
+        ImageDraw.Draw(tag).rounded_rectangle((0, 0, width - 1, 55), 10, fill=(12, 35, 64, 235))
+        ImageDraw.Draw(tag).text((width / 2, 28), text, font=ImageFont.truetype(FONT_BOLD, 28), fill="white", anchor="mm")
         tag.save(label)
-        graph = f"[0:v]{fit},tpad=stop_mode=clone:stop_duration=60[v];[v][2:v]overlay=24:{H - 80}[o]"
-        subprocess.run([FFMPEG, "-y", "-v", "error", "-ss", f"{start:.2f}", "-i", str(video), "-i", str(audio), "-i", str(label),
+        cuts = "".join(f"[0:v]trim=start={a:.2f}:end={b:.2f},setpts=PTS-STARTPTS[p{i}];" for i, (a, b) in enumerate(mark["parts"]))
+        joined = "".join(f"[p{i}]" for i in range(len(mark["parts"])))
+        graph = f"{cuts}{joined}concat=n={len(mark['parts'])}:v=1:a=0,{fit},tpad=stop_mode=clone:stop_duration=60[v];[v][2:v]overlay=24:{H - 80}[o]"
+        subprocess.run([FFMPEG, "-y", "-v", "error", "-i", str(RAW / f"{mark['take']}.mp4"), "-i", str(audio), "-i", str(label),
                         "-filter_complex", graph, "-map", "[o]", "-map", "1:a", *common], check=True)
         return out
     img = OUT / f"scene{n}.png"
     if still.exists():
         caption_layer(Image.open(still), said, True).save(img)
     else:
-        caption_layer(card(title if n != 8 else "Knew Then", "Built on Forge. AI through Rovo." if n == 8 else ""), said, False).save(img)
+        caption_layer(card("Knew Then", "Built on Forge. AI through Rovo."), said, False).save(img)
     subprocess.run([FFMPEG, "-y", "-v", "error", "-loop", "1", "-i", str(img), "-i", str(audio), *common], check=True)
     return out
 
