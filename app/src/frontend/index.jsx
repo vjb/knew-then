@@ -3,12 +3,18 @@ import ForgeReconciler, { Box, Button, Heading, Inline, Label, Link, Lozenge, Ra
 import { invoke, rovo } from '@forge/bridge';
 
 const longDay = (iso) => new Date(iso).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
-const shortDay = (iso) => new Date(iso).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
+// The date for the agent's prompt: readable, but exact, because several events can share a day.
+// Rounded up to the second, so the moment's own event still counts.
+const exactMoment = (iso) => {
+  const at = new Date(Math.ceil(new Date(iso).getTime() / 1000) * 1000);
+  return `${longDay(iso)} at ${at.toISOString().slice(11, 19)} UTC`;
+};
 const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 // Design tokens, not fixed colors, so the panel follows Jira's light and dark themes.
 // The time bar is tinted differently in the past and in the present, so where you are shows at a glance.
 const barBase = { padding: 'space.200', borderRadius: 'border.radius.200' };
+const dimmed = xcss({ opacity: 'opacity.loading' });
 const pastBar = xcss({ ...barBase, backgroundColor: 'color.background.discovery' });
 const nowBar = xcss({ ...barBase, backgroundColor: 'color.background.information' });
 const card = xcss({ padding: 'space.150', borderRadius: 'border.radius.200', borderWidth: 'border.width', borderStyle: 'solid', borderColor: 'color.border' });
@@ -16,7 +22,7 @@ const quote = xcss({ padding: 'space.100', borderRadius: 'border.radius', backgr
 
 // Status colors follow Jira's usual meaning; the word stays, so color is never the only signal.
 const statusLook = (status) => {
-  if (/^(done|closed|resolved)$/i.test(status ?? '')) return 'success';
+  if (/^(done|closed|resolved|complete|completed|launch|launched|shipped)$/i.test(status ?? '')) return 'success';
   if (/^(to do|open|backlog|new)$/i.test(status ?? '')) return 'default';
   return 'inprogress';
 };
@@ -31,7 +37,7 @@ const linkLabel = (url) => {
 
 const TextWithLinks = ({ text }) => (
   <Stack space="space.050">
-    {(text ?? '').split(/\n+/).map((line, n) => (
+    {(text ?? '').replace(/!\S+\.(?:png|jpe?g|gif)(?:\|[^!\n]*)?!/gi, '[image]').split(/\n+/).map((line, n) => (
       <Text key={`${n}-${line.slice(0, 20)}`}>
         {line.split(/(https?:\/\/\S+)/g).map((part, i) => (/^https?:\/\//.test(part)
           ? <Link key={`${i}-${part}`} href={part} openNewTab>{linkLabel(part)}</Link>
@@ -47,7 +53,7 @@ const TicketLink = ({ issueKey }) => <Link href={`/browse/${issueKey}`} openNewT
 const Said = ({ comment }) => (
   <Box xcss={quote}>
     <Stack space="space.050">
-      <Text><Strong>{comment.author}</Strong> · {shortDay(comment.created)}</Text>
+      <Text><Strong>{comment.author}</Strong> · {longDay(comment.created)}</Text>
       <TextWithLinks text={comment.text ?? comment.withheld} />
     </Stack>
   </Box>
@@ -181,6 +187,7 @@ const App = () => {
   const [attempt, setAttempt] = useState(0);
   const [rovoOn, setRovoOn] = useState(false);
   const skipFetch = useRef(null);
+  const lastGood = useRef(0);
 
   // Ask once whether this site has Rovo; if the check itself fails, leave the button out.
   useEffect(() => {
@@ -194,7 +201,8 @@ const App = () => {
     invoke('getOpening', { issueKey, wantedAt: remembered(issueKey) }).then(({ moments: m, at, view: first }) => {
       // The first view arrives with the stops, so nothing is fetched twice.
       skipFetch.current = at;
-      setStop(m.findIndex((x) => x.at === at));
+      lastGood.current = m.findIndex((x) => x.at === at);
+      setStop(lastGood.current);
       setView(first);
       setMoments(m);
     }).catch(() => setFailed("Couldn't read this ticket's history."));
@@ -213,8 +221,15 @@ const App = () => {
     setFailed(null);
     remember(issueKey, moments[stop].at);
     invoke('getView', { issueKey, asOf: moments[stop].at })
-      .then((v) => { if (live) { setView(v); setLoading(false); } })
-      .catch(() => { if (live) { setFailed("Couldn't load this moment."); setLoading(false); } });
+      .then((v) => { if (live) { lastGood.current = stop; setView(v); setLoading(false); } })
+      .catch(() => {
+        if (!live) return;
+        // Back to the moment still on screen, so the slider and buttons match it, without fetching it again.
+        skipFetch.current = moments[lastGood.current].at;
+        setStop(lastGood.current);
+        setFailed("Couldn't load this moment.");
+        setLoading(false);
+      });
     return () => { live = false; };
   }, [moments, stop, issueKey, attempt]);
 
@@ -235,26 +250,27 @@ const App = () => {
   const ticket = view?.ticket;
   const open = shownLatest && ticket?.isOpenNow;
   const when = longDay(moments[stop].at);
+  const exact = exactMoment(moments[stop].at);
   const asked = ticket?.isOpenNow && latest
-    ? `What should we be asking about ${issueKey} before we decide, as of ${when}? Use date ${moments[stop].at}.`
-    : `What should have been asked about ${issueKey} on ${when}, knowing only what was on record then? Use date ${moments[stop].at}.`;
+    ? `What should we be asking about ${issueKey} before we decide, as of ${exact}?`
+    : `What should have been asked about ${issueKey} as of ${exact}, knowing only what was on record then?`;
   const hidden = ticket && (ticket.laterChangesHidden > 0 || ticket.laterCommentsHidden > 0);
   return (
     <Stack space="space.200">
       <Box xcss={shownLatest ? nowBar : pastBar}>
         <Stack space="space.100">
-          <Inline space="space.100" alignBlock="center" spread="space-between" shouldWrap>
-            <Heading size="medium">
-              {open ? 'Before you decide' : shownLatest ? 'The latest record' : `What was known on ${longDay(moments[shown].at)}`}
-            </Heading>
-            <Lozenge appearance={shownLatest ? 'inprogress' : 'new'} isBold>{shownLatest ? 'Now' : 'Rewound'}</Lozenge>
+          <Inline>
+            <Lozenge key={shownLatest ? 'now' : 'rewound'} appearance={shownLatest ? 'inprogress' : 'new'} isBold>{shownLatest ? 'Now' : 'Rewound'}</Lozenge>
           </Inline>
+          <Heading size="medium">
+            {open ? 'Before you decide' : shownLatest ? 'The latest record' : `What was known on ${longDay(moments[shown].at)}`}
+          </Heading>
           <Text>{moments[shown].label}, {longDay(moments[shown].at)}. Moment {shown + 1} of {moments.length}.</Text>
           {moments.length === 1 && <Text>This ticket has no history to rewind yet. Try one with comments or changes to its fields.</Text>}
           {moments.length > 1 && (
             <>
               <Label labelFor="moment-slider">Moment in this ticket's history</Label>
-              <Range id="moment-slider" min={0} max={moments.length - 1} step={1} value={stop} onChange={(v) => setStop(Number(v))} />
+              <Range id="moment-slider" min={1} max={moments.length} step={1} value={stop + 1} onChange={(v) => setStop(Number(v) - 1)} />
             </>
           )}
           {hidden && <Text><Strong>Hidden because they came later:</Strong> {count(ticket.laterChangesHidden, 'change')}, {count(ticket.laterCommentsHidden, 'comment')}.</Text>}
@@ -280,7 +296,7 @@ const App = () => {
         </Stack>
       </Box>
       {retry}
-      {view ? <View view={view} /> : !failed && <Spinner label="Rewinding" />}
+      {view ? <Box xcss={loading ? dimmed : undefined}><View view={view} /></Box> : !failed && <Spinner label="Rewinding" />}
     </Stack>
   );
 };

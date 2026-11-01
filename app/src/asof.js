@@ -15,7 +15,8 @@ export const docToText = (node) => {
   if (node.type === 'mention') return node.attrs?.text ?? '';
   if (node.type === 'inlineCard') return node.attrs?.url ?? '';
   const inner = (node.content ?? []).map(docToText).join('');
-  return ['paragraph', 'heading', 'listItem'].includes(node.type) ? `${inner}\n` : inner;
+  if (node.type === 'listItem') return `• ${inner.trim()}\n`;
+  return ['paragraph', 'heading'].includes(node.type) ? `${inner}\n` : inner;
 };
 
 const current = (fields) => ({

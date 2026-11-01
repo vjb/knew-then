@@ -236,3 +236,8 @@ test('real past dates and the panel\'s own moments pass, even on a ticket edited
   const fresh = [{ at: '2026-11-01T04:37:00Z' }];
   assert.equal(defaultedToNow('2026-11-01T04:37:00Z', fresh, now), false);
 });
+
+test('list items keep a bullet', () => {
+  const list = { type: 'doc', content: [{ type: 'bulletList', content: [{ type: 'listItem', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'One' }] }] }] }] };
+  assert.equal(docToText(list), '• One\n');
+});
