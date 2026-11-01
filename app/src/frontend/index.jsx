@@ -288,7 +288,7 @@ const App = () => {
             ) : <Text> </Text>}
             {rovoOn && ticket && !ticket.note && !ticket.error && (
               <Button
-                appearance="primary"
+                appearance={moments.length > 1 ? 'primary' : 'default'}
                 isDisabled={loading}
                 onClick={() => rovo.open({ type: 'forge', agentName: 'Ask the Past', agentKey: 'ask-the-past', prompt: asked })}
               >

@@ -10,29 +10,30 @@ On a decision that's still open, the same view becomes **Before you decide**, wh
 
 ## Where it stands
 
-**As of the end of 2026-10-31.**
+**As of 2026-11-01.**
 
 | Area | State | How we know |
 |---|---|---|
-| Rewind panel, absent people | Works | Independent testers, on the build before the latest fixes |
-| Install from the real link | Works on the demo site | A persona installed it as an admin, working in 9 min 19 s |
-| Rovo agent, date lock | Works | Answers checked by hand against raw history; a persona also used it |
-| Confluence pages as of a date | Works | A persona and Claude, on a real page with 3 versions |
-| Before you decide | Works | Claude; a persona also viewed it |
+| Rewind panel, absent people | Works | Independent testers over several rounds; last batch of fixes in the latest retest |
+| Install from the real link | Works on the demo site | A persona installed it as an admin; not yet tried on an empty site |
+| Rovo agent, date lock | Works, with a stated limit | See below |
+| Confluence pages as of a date | Works | On a real page with 3 versions. Testers' accounts can't open that page, so only one account has shown it |
+| Before you decide | Works | Independent testers |
 | No Rovo on the site | Works | Claude, on a second site, on one trivial ticket |
-| Latest fixes | Awaiting retest | Round 3 passed most earlier fixes; fixes since then are deployed but not independently retested |
-| Video | Draft from real footage | Three-act recut in progress; mock judge criticized the first cut |
+| Video | Final cut waiting for vjb | Blind critic, screen auditor, audio reviewer and mock judge, with fixes after |
 
-**Findings:** 57 filed from independent testers and a mock judge, many fixed; about 23 open, mostly video and polish. [See them all](https://github.com/vjb/knew-then/issues?q=is%3Aissue).
+**The date lock, honestly:** the agent chooses the date it asks for. On follow-ups naming no date, 4 of 8 used today's date, and some reported the later incident. The actions now refuse a date that has fallen back on today. After that, none of the 8 reported anything later, and a 15-question test was clean, every answer read by hand. This can't catch any other wrong date.
 
-**Open, most important first:** the film, which isn't good enough yet; first load time; the install on an empty site; slider details for screen readers; and the placeholder privacy link, for the submission gate.
+**Findings:** independent testers and reviewers have filed about 110; the open ones are [here](https://github.com/vjb/knew-then/issues). Those labelled `needs-signoff` are false findings or platform limits waiting on vjb.
+
+**Open, most important first:** first load (12 to 28 seconds in testers' runs); the install on an empty site; slider details for screen readers and touch-target sizes, which UI Kit doesn't let us set; and the placeholder privacy link.
 
 **Honest gaps:**
 - **Real data:** the agent's good questions come from a story Claude wrote. That shows the mechanics, not that it finds insight in a real team's history.
 - **A stranger's site:** the install hasn't been tried on an empty site, which is what a judge may have.
 - **Judges' scores:** no number predicts placing. [Calibration was tried and dropped](https://github.com/vjb/studio/blob/main/instances/codegeist/NOTES.md).
 
-**Next:** panel design pass → re-record → film → independent reviewers → retest → submit gate (vjb). The agent's prompt also changed after its 15-question test, so that's due again.
+**Next:** vjb's final cut, then the submission gate.
 
 ## The idea in one story
 
