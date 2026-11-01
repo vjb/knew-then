@@ -1,9 +1,18 @@
 import React, { useEffect, useRef, useState } from 'react';
-import ForgeReconciler, { Button, Heading, Inline, Label, Link, Lozenge, Range, SectionMessage, Spinner, Stack, Strong, Text, useProductContext } from '@forge/react';
+import ForgeReconciler, { Box, Button, Heading, Inline, Label, Link, Lozenge, Range, SectionMessage, Spinner, Stack, Strong, Text, useProductContext, xcss } from '@forge/react';
 import { invoke, rovo } from '@forge/bridge';
 
 const longDay = (iso) => new Date(iso).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
+const shortDay = (iso) => new Date(iso).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
 const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+// Design tokens, not fixed colors, so the panel follows Jira's light and dark themes.
+// The time bar is tinted differently in the past and in the present, so where you are shows at a glance.
+const barBase = { padding: 'space.200', borderRadius: 'border.radius.200' };
+const pastBar = xcss({ ...barBase, backgroundColor: 'color.background.discovery' });
+const nowBar = xcss({ ...barBase, backgroundColor: 'color.background.information' });
+const card = xcss({ padding: 'space.150', borderRadius: 'border.radius.200', borderWidth: 'border.width', borderStyle: 'solid', borderColor: 'color.border' });
+const quote = xcss({ padding: 'space.100', borderRadius: 'border.radius', backgroundColor: 'color.background.neutral' });
 
 // Status colors follow Jira's usual meaning; the word stays, so color is never the only signal.
 const statusLook = (status) => {
@@ -33,18 +42,28 @@ const TextWithLinks = ({ text }) => (
 
 const TicketLink = ({ issueKey }) => <Link href={`/browse/${issueKey}`} openNewTab>{issueKey}</Link>;
 
-// One rebuilt linked or related ticket, in a line or two.
+// One comment: who said it and when, then their words. The date is what makes "already on record" checkable.
+const Said = ({ comment }) => (
+  <Box xcss={quote}>
+    <Stack space="space.050">
+      <Text><Strong>{comment.author}</Strong> · {shortDay(comment.created)}</Text>
+      <TextWithLinks text={comment.text ?? comment.withheld} />
+    </Stack>
+  </Box>
+);
+
+// One rebuilt linked or related ticket, as a card.
 const RelatedTicket = ({ ticket }) => (
-  <Stack space="space.050">
-    <Inline space="space.100" alignBlock="center">
-      <TicketLink issueKey={ticket.issueKey} />
-      <StatusBadge status={ticket.status} />
-    </Inline>
-    <Text>{ticket.summary}</Text>
-    {ticket.comments.filter((c) => c.text && c.isPerson).map((c) => (
-      <TextWithLinks key={c.created} text={`${c.author}: "${c.text}"`} />
-    ))}
-  </Stack>
+  <Box xcss={card}>
+    <Stack space="space.100">
+      <Inline space="space.100" alignBlock="center" shouldWrap>
+        <TicketLink issueKey={ticket.issueKey} />
+        <StatusBadge status={ticket.status} />
+      </Inline>
+      <Text><Strong>{ticket.summary}</Strong></Text>
+      {ticket.comments.filter((c) => c.text && c.isPerson).map((c) => <Said key={c.created} comment={c} />)}
+    </Stack>
+  </Box>
 );
 
 const PAGE_PREVIEW = 400;
@@ -76,35 +95,34 @@ const Details = ({ ticket }) => {
     <Stack space="space.050">
       {rows.length > 0 && <Text>{rows.map(([name, value]) => `${name}: ${value}`).join(' · ')}</Text>}
       {ticket.links.length > 0 && (
-        <Inline space="space.100" shouldWrap>
-          {ticket.links.map((l) => <Text key={l.key}>{l.relation} <TicketLink issueKey={l.key} /></Text>)}
-        </Inline>
+        <Text>{ticket.links.map((l, i) => <React.Fragment key={l.key}>{i > 0 && ' · '}{l.relation} <TicketLink issueKey={l.key} /></React.Fragment>)}</Text>
       )}
     </Stack>
   );
 };
 
-const View = ({ view, asOf, issueKey, rovoOn }) => {
+const View = ({ view }) => {
   const { ticket, related = [], pages = [], absent = [] } = view;
   if (ticket.note || ticket.error) return <SectionMessage appearance="warning"><Text>{ticket.note ?? ticket.error}</Text></SectionMessage>;
   const live = ticket.isOpenNow;
-  const when = longDay(asOf);
   return (
     <Stack space="space.200">
-      <Stack space="space.050">
-        <Heading size="small">{ticket.issueKey}: {ticket.summary}</Heading>
-        <Inline space="space.100" alignBlock="center">
-          <StatusBadge status={ticket.status} />
-          <Text>{ticket.assignee ? `Assigned to ${ticket.assignee}` : 'Unassigned'}</Text>
-        </Inline>
-        <Details ticket={ticket} />
-        {ticket.description && <TextWithLinks text={ticket.description} />}
-      </Stack>
+      <Box xcss={card}>
+        <Stack space="space.100">
+          <Heading size="small">{ticket.issueKey}: {ticket.summary}</Heading>
+          <Inline space="space.100" alignBlock="center" shouldWrap>
+            <StatusBadge status={ticket.status} />
+            <Text>{ticket.assignee ? `Assigned to ${ticket.assignee}` : 'Unassigned'}</Text>
+          </Inline>
+          <Details ticket={ticket} />
+          {ticket.description && <TextWithLinks text={ticket.description} />}
+        </Stack>
+      </Box>
 
       {ticket.comments.length > 0 && (
-        <Stack space="space.050">
+        <Stack space="space.100">
           <Heading size="xsmall">{live ? 'Said so far' : 'Said by then'}</Heading>
-          {ticket.comments.map((c) => <TextWithLinks key={c.created} text={`${c.author}, ${longDay(c.created)}: ${c.text ?? c.withheld}`} />)}
+          {ticket.comments.map((c) => <Said key={c.created} comment={c} />)}
         </Stack>
       )}
 
@@ -129,29 +147,6 @@ const View = ({ view, asOf, issueKey, rovoOn }) => {
           <Heading size="xsmall">Pages as they read then</Heading>
           {pages.map((p) => <Page key={p.id} page={p} />)}
         </Stack>
-      )}
-
-      {(ticket.laterChangesHidden > 0 || ticket.laterCommentsHidden > 0) && (
-        <Text>Hidden because they came later: {count(ticket.laterChangesHidden, 'change')}, {count(ticket.laterCommentsHidden, 'comment')}.</Text>
-      )}
-
-      {!rovoOn && <Text>Rovo isn't turned on for this site, so the agent is unavailable. Everything above works without it.</Text>}
-      {rovoOn && (
-        <Inline>
-          <Button
-            appearance="primary"
-            onClick={() => rovo.open({
-              type: 'forge',
-              agentName: 'Ask the Past',
-              agentKey: 'ask-the-past',
-              prompt: live
-                ? `What should we be asking about ${issueKey} before we decide, as of ${when}? Use date ${asOf}.`
-                : `What should have been asked about ${issueKey} on ${when}, knowing only what was on record then? Use date ${asOf}.`,
-            })}
-          >
-            {live ? "Ask what nobody's asked yet" : 'Ask what nobody asked'}
-          </Button>
-        </Inline>
       )}
     </Stack>
   );
@@ -236,29 +231,55 @@ const App = () => {
   const viewed = moments.findIndex((m) => m.at === view?.ticket?.asOf);
   const shown = viewed >= 0 ? viewed : stop;
   const shownLatest = shown === moments.length - 1;
+  const ticket = view?.ticket;
+  const open = shownLatest && ticket?.isOpenNow;
+  const when = longDay(moments[stop].at);
+  const asked = ticket?.isOpenNow && latest
+    ? `What should we be asking about ${issueKey} before we decide, as of ${when}? Use date ${moments[stop].at}.`
+    : `What should have been asked about ${issueKey} on ${when}, knowing only what was on record then? Use date ${moments[stop].at}.`;
+  const hidden = ticket && (ticket.laterChangesHidden > 0 || ticket.laterCommentsHidden > 0);
   return (
     <Stack space="space.200">
-      <Stack space="space.100">
-        <Heading size="medium">
-          {shownLatest && view?.ticket?.isOpenNow ? 'Before you decide' : shownLatest ? 'The latest record' : `What was known on ${longDay(moments[shown].at)}`}
-        </Heading>
-        <Text>{moments[shown].label}, {longDay(moments[shown].at)}. Moment {shown + 1} of {moments.length}.</Text>
-        {moments.length === 1 && <Text>This ticket has no history to rewind yet. Try one with comments or changes to its fields.</Text>}
-        {moments.length > 1 && (
-          <>
-            <Label labelFor="moment-slider">Moment in this ticket's history</Label>
-            <Range id="moment-slider" min={0} max={moments.length - 1} step={1} value={stop} onChange={(v) => setStop(Number(v))} />
-            <Inline space="space.100" alignBlock="center">
-              <Button isDisabled={stop === 0 || loading} onClick={() => setStop(stop - 1)}>Earlier</Button>
-              <Button isDisabled={latest || loading} onClick={() => setStop(stop + 1)}>Later</Button>
-              {loading && <Spinner size="small" label="Rewinding" />}
-              {loading && <Text>Going to {longDay(moments[stop].at)}...</Text>}
-            </Inline>
-          </>
-        )}
-      </Stack>
+      <Box xcss={shownLatest ? nowBar : pastBar}>
+        <Stack space="space.100">
+          <Inline space="space.100" alignBlock="center" spread="space-between" shouldWrap>
+            <Heading size="medium">
+              {open ? 'Before you decide' : shownLatest ? 'The latest record' : `What was known on ${longDay(moments[shown].at)}`}
+            </Heading>
+            <Lozenge appearance={shownLatest ? 'inprogress' : 'new'} isBold>{shownLatest ? 'Now' : 'Rewound'}</Lozenge>
+          </Inline>
+          <Text>{moments[shown].label}, {longDay(moments[shown].at)}. Moment {shown + 1} of {moments.length}.</Text>
+          {moments.length === 1 && <Text>This ticket has no history to rewind yet. Try one with comments or changes to its fields.</Text>}
+          {moments.length > 1 && (
+            <>
+              <Label labelFor="moment-slider">Moment in this ticket's history</Label>
+              <Range id="moment-slider" min={0} max={moments.length - 1} step={1} value={stop} onChange={(v) => setStop(Number(v))} />
+            </>
+          )}
+          {hidden && <Text><Strong>Hidden because they came later:</Strong> {count(ticket.laterChangesHidden, 'change')}, {count(ticket.laterCommentsHidden, 'comment')}.</Text>}
+          <Inline space="space.100" alignBlock="center" spread="space-between" shouldWrap>
+            {moments.length > 1 ? (
+              <Inline space="space.100" alignBlock="center" shouldWrap>
+                <Button isDisabled={stop === 0 || loading} onClick={() => setStop(stop - 1)}>Earlier</Button>
+                <Button isDisabled={latest || loading} onClick={() => setStop(stop + 1)}>Later</Button>
+                {loading && <Spinner size="small" label="Rewinding" />}
+                {loading && <Text>Going to {when}...</Text>}
+              </Inline>
+            ) : <Text> </Text>}
+            {rovoOn && ticket && !ticket.note && !ticket.error && (
+              <Button
+                appearance="primary"
+                onClick={() => rovo.open({ type: 'forge', agentName: 'Ask the Past', agentKey: 'ask-the-past', prompt: asked })}
+              >
+                {ticket.isOpenNow && latest ? "Ask what nobody's asked yet" : 'Ask what nobody asked'}
+              </Button>
+            )}
+          </Inline>
+          {!rovoOn && <Text>Rovo isn't turned on for this site, so the agent is unavailable. Everything below works without it.</Text>}
+        </Stack>
+      </Box>
       {retry}
-      {view ? <View view={view} asOf={moments[stop].at} issueKey={issueKey} rovoOn={rovoOn} /> : !failed && <Spinner label="Rewinding" />}
+      {view ? <View view={view} /> : !failed && <Spinner label="Rewinding" />}
     </Stack>
   );
 };
