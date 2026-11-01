@@ -163,9 +163,6 @@ def rewind(t):
 
     left = t.scene(1)
     t.until("Three months later")
-    # Jira's own linked-items box has the same words, higher up; the panel's are the last.
-    t.top("Incident: Beta gateway charged customers twice on retries", last=True)
-    t.until("Today, the approval")
     t.top("Approved. Let's sign this week.")
     t.wait(left())
     t.end()
@@ -176,17 +173,17 @@ def rewind(t):
     t.until("Jira only shows")
     t.slide_to(6, 8)
     t.page.get_by_text("What was known on May 14, 2026").wait_for(timeout=30000)
+    t.until("The incident")
+    t.top("Said by then")
     t.wait(left())
     t.end()
 
     left = t.scene(3)
-    t.top("Already on record elsewhere")
-    t.until("Ada had found")
-    t.top("Payment gateway checklist: retry test under timeout")
-    t.until("Emma asked")
-    t.top("Payment data must stay in the EU for German customers")
-    t.until("All of it was")
     t.top("Who wasn't in this conversation")
+    t.until("All three")
+    t.top("Already on record elsewhere")
+    t.until("Ryan built")
+    t.top("Payment data must stay in the EU for German customers")
     t.wait(left())
     t.end()
 

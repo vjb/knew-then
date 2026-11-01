@@ -11,7 +11,7 @@ from pathlib import Path
 from build import FFMPEG, seconds
 
 HERE = Path(__file__).resolve().parent
-FILM = HERE / "out" / "film.mp4"
+FILM = HERE / "out" / "film-final.mp4"
 OPEN_SECONDS = 6
 EVERY = 3
 
@@ -35,10 +35,10 @@ def shifted_captions():
 
 def measure(film):
     """Loudness, peaks and silences of the final mix, from plain ffmpeg filters."""
-    run = lambda f: subprocess.run([FFMPEG, "-hide_banner", "-nostats", "-i", str(film), "-af", f, "-f", "null", "-"], capture_output=True, text=True, encoding="utf-8", errors="replace").stderr
+    run = lambda f: subprocess.run([FFMPEG, "-hide_banner", "-nostats", "-v", "verbose", "-i", str(film), "-af", f, "-f", "null", "-"], capture_output=True, text=True, encoding="utf-8", errors="replace").stderr
     loud = run("ebur128=peak=true")
-    summary = loud[loud.rfind("Summary:"):]
-    moments = [m for m in re.findall(r"t:\s*([\d.]+).*?S:\s*(-?[\d.]+) LUFS", loud)]
+    summary = re.split(r"\n\[|\nframe=", loud[loud.rfind("Summary:"):])[0].strip()
+    moments = re.findall(r"\bt:\s*([\d.]+).*?\bS:\s*(-?[\d.]+)", loud)
     # Short-term loudness once a second is enough to see swings.
     seen, rows = set(), []
     for t, s in moments:

@@ -7,11 +7,10 @@ Each `Beat` is what fills the frame while those words are said. The camera frame
 **Cold open, no narration, music only:** black. "3,100 customers charged twice." Then "Everyone approved it." Then the real ticket.
 
 ## 1. Looks careless (0:06)
-> This team moved checkout to a cheaper payment gateway. Three months later, it charged three thousand customers twice. Today, the approval looks careless. But is that fair?
+> This team moved checkout to a cheaper payment gateway. Three months later, it charged thirty-one hundred customers twice. Today, the approval looks careless. But is that fair?
 
 - Beat "moved checkout": NWD-4 ticket card in the panel, title and Done.
-- Beat "charged three thousand": the incident ticket's card, NWD-5, in "Already on record elsewhere".
-- Beat "looks careless": Alana Grant's "Approved. Let's sign this week." in "Said so far".
+- Beat "Three months later": in "Said so far", Alana Grant's approval, and Ada Isadora's comment below it.
 
 ## 2. Rewind (0:20)
 > Good teams ask a blameless question: what did we actually know at the time? Jira only shows you today. Knew Then rewinds the ticket. This is the day it was approved. The incident, and the angry comment, are gone. On this day, they hadn't happened.
@@ -19,15 +18,13 @@ Each `Beat` is what fills the frame while those words are said. The camera frame
 - Beat "blameless question", "only shows you today": the animated timeline, running backward.
 - Beat "rewinds the ticket": the time bar, tinted for the present. Click Earlier, twice.
 - Beat "the day it was approved": the bar turns to the past tint; "What was known on May 14, 2026", "Rewound".
-- Beat "gone": "Hidden because they came later: 1 change, 1 comment."
+- Beat "gone": "Said by then", ending at the approval, with Ada's August comment no longer below it.
 
 ## 3. Already on record (0:45)
-> But look at what was already on record. Ada had found this exact failure, six months earlier. Ryan built a test for it. Emma asked to be brought in before any new gateway was signed. All of it was in Jira. None of them were in this conversation.
+> But look at who wasn't in this conversation. All three were already on record. Emma asked to be brought in before any new gateway was signed. Ryan built a test for this exact failure. And Ada had found it, six months earlier. All of it was in Jira.
 
-- Beat "Ada": NWD-1's card, her comment dated Nov 20, 2025.
-- Beat "Ryan": his comment on the same card, dated Nov 25, 2025.
-- Beat "Emma": NWD-3's card, her comment dated Feb 12, 2026.
-- Beat "None of them": the "Who wasn't in this conversation" box.
+- Beat "who wasn't": the "Who wasn't in this conversation" box.
+- Beat "Emma", "Ryan", "Ada": down through the cards: NWD-3 with her comment dated February 12, 2026, then NWD-1 with Ada's and Ryan's, dated November 2025.
 
 ## 4. Every field (1:07)
 > Every field rewinds. Days before the approval, this was still an open question, and still in progress.
@@ -37,7 +34,7 @@ Each `Beat` is what fills the frame while those words are said. The camera frame
 ## 5. Pages too (1:15)
 > Confluence pages rewind too, to the version in force that day.
 
-- Beat: another ticket, a real page: Earlier, and the page drops from version 3 to version 2, "1 later hidden". Sample ticket, real demo-site page.
+- Beat: only the panel's page section, a real demo-site page: it drops from version 3 to version 2, "1 later hidden". A label gives the date.
 
 ## 6. The questions nobody asked (1:21)
 > One click hands this to a Rovo agent. It raises the questions that should have been asked, each one citing the ticket it rests on, and naming who could have answered.

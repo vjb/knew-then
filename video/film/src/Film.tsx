@@ -13,7 +13,7 @@ const FONT = '"Segoe UI", Inter, system-ui, sans-serif';
 
 type PaneSpec = {x: number; y: number; w: number; h: number; dx: number; dy: number; dw: number; dh: number};
 type Part = {start: number; frames: number; panes: PaneSpec[]};
-type Scene = {n: number; from: number; frames: number; audio: string; take: string | null; parts: Part[]; shortened: boolean; kicker: string};
+type Scene = {n: number; from: number; frames: number; audio: string; take: string | null; parts: Part[]; shortened: boolean; kicker: string; note: string};
 
 const Backdrop: React.FC = () => {
   const f = useCurrentFrame();
@@ -93,6 +93,7 @@ const Window: React.FC<{scene: Scene}> = ({scene}) => (
   <AbsoluteFill>
     <Footage scene={scene} />
     <Tag text={scene.shortened ? 'Sample data  ·  agent wait shortened' : 'Sample data'} />
+    {scene.note && <div style={{position: 'absolute', left: 110, top: 200, fontFamily: FONT, fontSize: 40, fontWeight: 700, color: INK}}>{scene.note}</div>}
     <div style={{position: 'absolute', right: 60, bottom: 24, fontFamily: FONT, fontSize: 24, fontWeight: 700, color: ACCENT, letterSpacing: 2.5}}>{scene.kicker}</div>
   </AbsoluteFill>
 );
@@ -107,11 +108,11 @@ const STOPS = [
 
 const Timeline: React.FC<{frames: number}> = ({frames}) => {
   const f = useCurrentFrame();
-  const appear = interpolate(f, [0, 15], [0, 1], {extrapolateRight: 'clamp'});
-  const leave = interpolate(f, [frames - 15, frames], [1, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+  const appear = interpolate(f, [0, 8], [0, 1], {extrapolateRight: 'clamp'});
+  const leave = interpolate(f, [frames - 6, frames], [1, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
   const head = interpolate(f, [30, frames - 30], [1580, 1120], {easing: Easing.bezier(0.6, 0, 0.2, 1), extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
   return (
-    <AbsoluteFill style={{background: 'rgba(6,14,28,.94)', opacity: appear * leave, fontFamily: FONT}}>
+    <AbsoluteFill style={{background: '#060E1C', opacity: appear * leave, fontFamily: FONT}}>
       <div style={{position: 'absolute', top: 540, left: 200, width: 1380, height: 6, background: 'rgba(255,255,255,.22)', borderRadius: 3}} />
       <div style={{position: 'absolute', top: 540, left: 200, width: head - 200, height: 6, background: ACCENT, borderRadius: 3}} />
       {STOPS.map((s) => {
@@ -143,7 +144,7 @@ export const Film: React.FC = () => {
   const f = useCurrentFrame();
   // Music sits under the voice, and comes up alone at the open and the close.
   const lastStart = scenes[scenes.length - 1].from;
-  const music = interpolate(f, [0, plan.openFrames, plan.openFrames + 30, lastStart, lastStart + 40, plan.totalFrames - 45, plan.totalFrames], [0.5, 0.5, 0.13, 0.15, 0.3, 0.3, 0], {extrapolateRight: 'clamp'});
+  const music = interpolate(f, [0, plan.openFrames, plan.openFrames + 30, lastStart, lastStart + 40, plan.totalFrames - 45, plan.totalFrames], [0.5, 0.5, 0.1, 0.1, 0.3, 0.3, 0], {extrapolateRight: 'clamp'});
   return (
     <AbsoluteFill style={{background: NAVY}}>
       <Backdrop />

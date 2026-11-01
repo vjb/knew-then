@@ -17,10 +17,13 @@ OPEN_SECONDS = 6
 # "panel" is only the panel column, so nothing of Jira's later facts is in frame. "split" sets the panel's date beside the chat.
 CAMERAS = {
     "panel": [{"x": 300, "y": 100, "w": 1010, "h": 568, "dx": 110, "dy": 40, "dw": 1700, "dh": 956}],
-    "pages": [{"x": 340, "y": 100, "w": 1010, "h": 568, "dx": 110, "dy": 40, "dw": 1700, "dh": 956}],
+    # Only the panel's page section, which sits low in the window, with the version beside the page's title.
+    "pages": [{"x": 340, "y": 450, "w": 1010, "h": 290, "dx": 110, "dy": 270, "dw": 1700, "dh": 488}],
     "split": [{"x": 300, "y": 100, "w": 730, "h": 675, "dx": 60, "dy": 40, "dw": 1035, "dh": 956},
               {"x": 1482, "y": 60, "w": 438, "h": 563, "dx": 1115, "dy": 40, "dw": 745, "dh": 956}],
 }
+# What the crop leaves out, said on screen.
+NOTE = {5: "Rewound to February 10, 2026  ·  a real page on the demo site"}
 KICKER = {1: "TODAY", 2: "REWIND", 3: "ON RECORD", 4: "EVERY FIELD", 5: "PAGES TOO", 6: "THE AGENT", 7: "THE AGENT", 8: "STILL OPEN", 9: "STILL OPEN", 10: "BEFORE YOU DECIDE"}
 
 
@@ -40,7 +43,7 @@ def main():
         parts = [{"start": round(a * FPS), "frames": round((b - a) * FPS), "panes": CAMERAS["pages" if mark["take"] == "pages" else cam]}
                  for a, b, cam in mark["parts"]] if mark else []
         out.append({"n": n, "from": at, "frames": frames, "audio": f"voice{n}.mp3", "take": mark["take"] if mark else None, "parts": parts,
-                    "shortened": bool(mark and len(mark["parts"]) > 1), "kicker": KICKER.get(n, "")})
+                    "shortened": bool(mark and len(mark["parts"]) > 1), "kicker": KICKER.get(n, ""), "note": NOTE.get(n, "")})
         at += frames
     total = at + 2 * FPS
     # The timeline graphic ends as the narration reaches the real app.
