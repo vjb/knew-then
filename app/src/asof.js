@@ -36,14 +36,19 @@ const inOrder = (histories) => [...histories].sort((a, b) => (
   new Date(a.created) - new Date(b.created) || (Number(a.id) - Number(b.id)) || 0
 ));
 
-// An import can record a link that was already there. That isn't an event, so history entries made only of
-// such repeats get no slider stop and don't count as hidden.
+const unchanged = (i) => (i.field === 'duedate'
+  ? ('from' in i || 'to' in i) && (i.from || null) === (i.to || null)
+  : Boolean(FIELDS[i.field]) && ('fromString' in i || 'toString' in i) && (i.fromString || null) === (i.toString || null));
+
+// An import can record a link that was already there, and a project move can record a field with its value
+// unchanged. Neither is an event, so history entries made only of them get no slider stop and don't count as hidden.
 const withoutRepeats = (histories, movedTo = {}) => {
   const linked = new Set();
   return inOrder(histories)
     .map((h) => ({
       ...h,
       items: h.items.filter((i) => {
+        if (unchanged(i)) return false;
         if (i.field !== 'Link') return true;
         const key = movedTo[i.to ?? i.from] ?? (i.to ?? i.from);
         if (!key) return true;

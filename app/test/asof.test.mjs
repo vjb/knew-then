@@ -372,3 +372,33 @@ test('pastTitles keeps a title used earlier even when a later rename reuses it',
   assert.ok(r.pastTitles.includes('Try Beta'));
   assert.ok(!r.pastTitles.includes('Later Gamma'));
 });
+
+test('a project move that leaves status and due date unchanged makes no stop and hides nothing (#177)', () => {
+  const movedProject = {
+    key: 'NEW-1',
+    fields: {
+      created: '2026-01-01T00:00:00Z',
+      summary: 'Open decision',
+      status: { name: 'To Do', statusCategory: { key: 'new' } },
+      duedate: '2026-03-01',
+      labels: [],
+    },
+    histories: [
+      {
+        created: '2026-02-15T00:00:00Z',
+        author: { accountType: 'atlassian', displayName: 'Ana' },
+        items: [
+          { field: 'project', from: '10001', fromString: 'Old', to: '10002', toString: 'New' },
+          { field: 'Key', fromString: 'OLD-1', toString: 'NEW-1' },
+          { field: 'status', from: '10000', fromString: 'To Do', to: '10100', toString: 'To Do' },
+          { field: 'duedate', from: '2026-03-01', fromString: '2026-03-01 00:00:00.0', to: '2026-03-01', toString: '2026-03-01 00:00:00.0' },
+        ],
+      },
+    ],
+    comments: [],
+  };
+  assert.deepEqual(momentsOf(movedProject).map((m) => m.label), ['Ticket created']);
+  const beforeMove = rebuildAsOf(movedProject, '2026-01-15T00:00:00Z');
+  assert.equal(beforeMove.laterChangesHidden, 0);
+  assert.equal(beforeMove.isOpenNow, true);
+});
