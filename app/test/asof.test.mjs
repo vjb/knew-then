@@ -296,3 +296,27 @@ test('a link to a ticket that later moved appears only from the day it was added
   assert.deepEqual(rebuildAsOf(moved, '2023-02-01T00:00:00Z').links, []);
   assert.deepEqual(rebuildAsOf(moved, '2023-04-01T00:00:00Z').links, [{ key: 'NEW-14', relation: 'clones' }]);
 });
+
+test('two changes at the same timestamp undo in reverse id order, whichever order Jira returned them', () => {
+  const first = {
+    id: '100',
+    created: '2026-02-01T12:00:00.000Z',
+    items: [
+      { field: 'status', fromString: 'To Do', toString: 'In Review' },
+      { field: 'Link', to: 'T-9', toString: 'This work item blocks T-9' },
+    ],
+  };
+  const second = {
+    id: '101',
+    created: '2026-02-01T12:00:00.000Z',
+    items: [
+      { field: 'status', fromString: 'In Review', toString: 'Done' },
+      { field: 'Link', from: 'T-9', fromString: 'This work item blocks T-9' },
+    ],
+  };
+  for (const histories of [[first, second], [second, first]]) {
+    const base = { ...ticket, fields: { ...ticket.fields, status: { name: 'Done' }, issuelinks: [] }, histories, comments: [] };
+    assert.equal(rebuildAsOf(base, '2026-01-15T00:00:00Z').status, 'To Do');
+    assert.deepEqual(rebuildAsOf(base, '2026-03-01T00:00:00Z').links, []);
+  }
+});

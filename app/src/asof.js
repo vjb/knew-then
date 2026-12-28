@@ -32,12 +32,15 @@ const current = (fields) => ({
 
 const relationFrom = (text, key) => (text ?? '').replace(/^This (issue|work item) /, '').replace(new RegExp(`\\s*${key}$`), '');
 
+const inOrder = (histories) => [...histories].sort((a, b) => (
+  new Date(a.created) - new Date(b.created) || (Number(a.id) - Number(b.id)) || 0
+));
+
 // An import can record a link that was already there. That isn't an event, so history entries made only of
 // such repeats get no slider stop and don't count as hidden.
 const withoutRepeats = (histories) => {
   const linked = new Set();
-  return [...histories]
-    .sort((a, b) => new Date(a.created) - new Date(b.created))
+  return inOrder(histories)
     .map((h) => ({
       ...h,
       items: h.items.filter((i) => {
@@ -55,7 +58,7 @@ const withoutRepeats = (histories) => {
 // History names a ticket by the key it had then, so a moved ticket's events are matched through its current key.
 const linksAsOf = (fields, histories, when, movedTo = {}) => {
   const events = new Map();
-  for (const h of [...histories].sort((a, b) => new Date(a.created) - new Date(b.created))) {
+  for (const h of inOrder(histories)) {
     for (const item of h.items) {
       if (item.field !== 'Link') continue;
       const oldKey = item.to ?? item.from;
@@ -95,7 +98,7 @@ export const rebuildAsOf = ({ key, fields, histories, comments, movedTo }, asOf)
   const state = current(fields);
   const later = withoutRepeats(histories)
     .filter((h) => new Date(h.created) > when)
-    .sort((a, b) => new Date(b.created) - new Date(a.created));
+    .reverse();
   const laterShown = later.filter((h) => h.items.some((i) => FIELD_WORDS[i.field]));
 
   for (const h of later) {
