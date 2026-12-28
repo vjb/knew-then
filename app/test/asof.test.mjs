@@ -26,6 +26,7 @@ const ticket = {
     issuelinks: [{ type: { outward: 'blocks', inward: 'is blocked by' }, outwardIssue: { key: 'T-3' } }],
   },
   histories: [
+    { created: '2026-01-02T00:00:00Z', items: [{ field: 'Link', to: 'T-2', toString: 'This work item is blocked by T-2' }] },
     { created: '2026-02-01T00:00:00Z', items: [
       { field: 'summary', fromString: 'Use Alpha', toString: 'Use Beta' },
       { field: 'description', fromString: 'First Alpha', toString: 'Now Beta' },
@@ -121,9 +122,18 @@ test('a link removed later is back on the earlier date, and gone after', () => {
   assert.deepEqual(rebuildAsOf(removed, '2026-03-01T00:00:00Z').links, []);
 });
 
-test('a link with no recorded events stays, since its timing is unknown', () => {
+test('a link with no recorded start is withheld on every date, and counted', () => {
   const noEvents = { ...ticket, histories: [] };
-  assert.deepEqual(rebuildAsOf(noEvents, '2026-01-10T00:00:00Z').links, [{ key: 'T-3', relation: 'blocks' }]);
+  for (const date of ['2026-01-10T00:00:00Z', '2026-06-01T00:00:00Z']) {
+    const r = rebuildAsOf(noEvents, date);
+    assert.deepEqual(r.links, []);
+    assert.equal(r.undatedLinks, 1);
+  }
+  // Only its removal was recorded, so when it began is just as unknown.
+  const onlyRemoved = { ...ticket, fields: { ...ticket.fields, issuelinks: [] }, histories: [{ created: '2026-02-01T00:00:00Z', items: [{ field: 'Link', from: 'T-8', fromString: 'This work item blocks T-8' }] }] };
+  assert.deepEqual(rebuildAsOf(onlyRemoved, '2026-01-10T00:00:00Z').links, []);
+  assert.equal(rebuildAsOf(onlyRemoved, '2026-01-10T00:00:00Z').undatedLinks, 1);
+  assert.equal(rebuildAsOf(onlyRemoved, '2026-03-01T00:00:00Z').undatedLinks, 0);
 });
 
 test('moments are labelled and in order, and imported history names nobody', () => {
@@ -235,6 +245,16 @@ test('real past dates and the panel\'s own moments pass, even on a ticket edited
   assert.equal(defaultedToNow('2026-09-20T00:00:00Z', old, now), false);
   const fresh = [{ at: '2026-11-01T04:37:00Z' }];
   assert.equal(defaultedToNow('2026-11-01T04:37:00Z', fresh, now), false);
+});
+
+test('the panel\'s prompt rounds a moment up to the second, and that still passes', () => {
+  const now = Date.parse('2026-11-01T04:38:13Z');
+  assert.equal(defaultedToNow('2026-11-01T04:37:01Z', [{ at: '2026-11-01T04:37:00.250Z' }], now), false);
+});
+
+test('a date in the future is refused, however far ahead', () => {
+  const now = Date.parse('2026-11-01T04:38:13Z');
+  assert.equal(defaultedToNow('2027-06-01T00:00:00Z', [{ at: '2026-08-12T10:00:00Z' }], now), true);
 });
 
 test('list items keep a bullet', () => {

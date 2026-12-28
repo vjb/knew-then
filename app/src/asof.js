@@ -51,7 +51,7 @@ const withoutRepeats = (histories) => {
 };
 
 // A link's state on a date is set by its last recorded event up to that date.
-// A link with no events at all has unknown timing, so it stays.
+// A link whose start was never recorded could have been added after the date, so it is left out and counted.
 // History names a ticket by the key it had then, so a moved ticket's events are matched through its current key.
 const linksAsOf = (fields, histories, when, movedTo = {}) => {
   const events = new Map();
@@ -66,17 +66,18 @@ const linksAsOf = (fields, histories, when, movedTo = {}) => {
     }
   }
   const links = new Map();
+  let undated = 0;
   for (const l of fields.issuelinks ?? []) {
     const other = l.outwardIssue ?? l.inwardIssue;
-    if (!events.has(other.key)) links.set(other.key, { key: other.key, relation: l.outwardIssue ? l.type.outward : l.type.inward });
+    if (!events.has(other.key)) undated += 1;
   }
   for (const [key, list] of events) {
     const last = list.filter((e) => e.at <= when).pop();
-    // Nothing yet by this date: if the first event is a removal, the link was there before it.
-    const standing = last ?? (list[0].added ? null : { ...list[0], added: true });
-    if (standing?.added) links.set(key, { key, relation: standing.relation });
+    if (last?.added) links.set(key, { key, relation: last.relation });
+    // Nothing yet by this date, and the first event is a removal: the link began at some unrecorded time.
+    if (!last && !list[0].added) undated += 1;
   }
-  return [...links.values()];
+  return { links: [...links.values()], undatedLinks: undated };
 };
 
 // The keys named in a ticket's link history that aren't among its links today: any of them may be a moved ticket's old key.
@@ -123,7 +124,7 @@ export const rebuildAsOf = ({ key, fields, histories, comments, movedTo }, asOf)
     ...state,
     pastTitles,
     isOpenNow,
-    links: linksAsOf(fields, histories, when, movedTo),
+    ...linksAsOf(fields, histories, when, movedTo),
     comments: visible.map((c) => {
       const base = { author: c.author?.displayName ?? 'Unknown', isPerson: c.author?.accountType === 'atlassian', created: c.created };
       // Jira keeps no old comment text, so a later edit means we can't know what it said then.
@@ -139,17 +140,26 @@ export const rebuildAsOf = ({ key, fields, histories, comments, movedTo }, asOf)
 // What the agent receives. The panel may count what came later; the agent gets no sign of it.
 // Jira's timestamps carry a local offset, which the model misreads as UTC, so they go as UTC.
 const utc = (t) => (t ? new Date(t).toISOString() : t);
-const ticketForAgent = ({ laterChangesHidden, laterCommentsHidden, isOpenNow, ...t }) => ({
+const ticketForAgent = ({ laterChangesHidden, laterCommentsHidden, undatedLinks, isOpenNow, foundBySearch, ...t }) => ({
   ...t,
   ...(t.created && { created: utc(t.created) }),
   ...(t.comments && { comments: t.comments.map((c) => ({ ...c, created: utc(c.created) })) }),
 });
-const pageForAgent = ({ laterVersionsHidden, ...p }) => (p.unavailable
-  ? { ...p, unavailable: "This page can't be read: the person may not have access to it, or it may no longer exist." }
+// One wording for every page that can't be read: naming the reason could tell it about versions made later.
+const pageForAgent = ({ laterVersionsHidden, incomplete, ...p }) => (p.unavailable
+  ? { ...p, unavailable: "This page can't be read as it stood then: the person may not have access to it, it may no longer exist, or its history couldn't be read in full." }
   : p);
-export const forAgent = (result) => (result.ticket
-  ? { ...result, ticket: ticketForAgent(result.ticket), related: result.related?.map(ticketForAgent), pages: result.pages?.map(pageForAgent) }
-  : ticketForAgent(result));
+// The same words with every answer, whatever was left out, so they can't hint that anything was.
+const LIMITS = [
+  "Links are listed only when Jira recorded when they were added, so a link missing here isn't proof there was none.",
+  "Related tickets that aren't linked come from a search of Jira's current text, so some may be missing.",
+];
+export const forAgent = (result) => ({
+  ...(result.ticket
+    ? { ...result, ticket: ticketForAgent(result.ticket), related: result.related?.map(ticketForAgent), pages: result.pages?.map(pageForAgent) }
+    : ticketForAgent(result)),
+  limits: LIMITS,
+});
 
 // What happened on a ticket and when: the stops on the panel's slider, each with a short label.
 // For the panel only. It lists later events, so it must never go to the agent.
@@ -180,17 +190,19 @@ const peopleOn = (t) => {
   return new Set([...named, ...commenters]);
 };
 
-// People active on earlier related tickets by that date who had no part in this ticket by then.
 // The agent picks the date it asks for, and when a follow-up names none, it can fall back on today.
 // A date from the panel is always a real moment in the ticket. So a date around now, after the ticket's
-// last moment, wasn't chosen from its history. This can't catch any other wrong date.
+// last moment, wasn't chosen from its history, and nor was any date ahead of now. This can't catch any other wrong date.
 const AROUND_NOW_MS = 48 * 60 * 60 * 1000;
+// The panel's prompt rounds a moment up to the whole second.
+const ROUNDING_MS = 1000;
 export const defaultedToNow = (asOf, moments, now = Date.now()) => {
   const at = new Date(asOf).getTime();
   const lastMoment = Math.max(...moments.map((m) => new Date(m.at).getTime()));
-  return at > lastMoment && Math.abs(now - at) < AROUND_NOW_MS;
+  return at >= lastMoment + ROUNDING_MS && at > now - AROUND_NOW_MS;
 };
 
+// People active on earlier related tickets by that date who had no part in this ticket by then.
 export const absentPeople = (ticket, related) => {
   const here = peopleOn(ticket);
   const absent = new Map();
@@ -202,6 +214,18 @@ export const absentPeople = (ticket, related) => {
     }
   }
   return [...absent].map(([name, tickets]) => ({ name, tickets })).sort((a, b) => b.tickets.length - a.tickets.length);
+};
+
+// The words used to look for related tickets: from any title the ticket had by then.
+const STOP_WORDS = new Set(['with', 'from', 'that', 'this', 'should', 'choice', 'decide', 'decision', 'about', 'what', 'which', 'into']);
+export const searchWordsOf = (ticket) => [...new Set(ticket.pastTitles.join(' ').toLowerCase().match(/[a-z]{4,}/g) ?? [])]
+  .filter((w) => !STOP_WORDS.has(w)).slice(0, 6);
+
+// Whether a rebuilt ticket's own text used one of those words by its date. Common endings are ignored, roughly as
+// Jira's search does; where the two disagree, the ticket is left out.
+export const mentionsAny = (ticket, words) => {
+  const text = [ticket.summary, ticket.description, ...ticket.comments.map((c) => c.text)].filter(Boolean).join(' ').toLowerCase();
+  return words.some((w) => new RegExp(`\\b${w.replace(/(?<=[a-z]{3})(ing|ed|es|s|e)$/, '')}`).test(text));
 };
 
 // Confluence page IDs written into a rebuilt ticket's text, so a page cited later can't appear early.

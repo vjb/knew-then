@@ -81,6 +81,7 @@ const preview = (text) => `${text.slice(0, PAGE_PREVIEW).replace(/\s+\S*$/, '')}
 
 const Page = ({ page }) => {
   const [whole, setWhole] = useState(false);
+  if (page.incomplete) return <Text>The cited page {page.name ? `"${page.name}"` : ''} has too many versions to read in full, so its text on that date isn't known.</Text>;
   if (page.unavailable) return <Text>The cited page {page.name ? `"${page.name}"` : ''} can't be shown: you may not have access to it, or it may no longer exist.</Text>;
   if (page.note) return <Text>The cited page {page.name ? `"${page.name}"` : ''} did not exist yet on that date.</Text>;
   return (
@@ -107,6 +108,7 @@ const Details = ({ ticket }) => {
       {ticket.links.length > 0 && (
         <Text>{ticket.links.map((l, i) => <React.Fragment key={l.key}>{i > 0 && ' · '}{l.relation} <TicketLink issueKey={l.key} /></React.Fragment>)}</Text>
       )}
+      {ticket.undatedLinks > 0 && <Text>{count(ticket.undatedLinks, 'link')} left out: Jira didn't record the date added.</Text>}
     </Stack>
   );
 };
@@ -148,6 +150,7 @@ const View = ({ view }) => {
       {related.length > 0 && (
         <Stack space="space.100">
           <Heading size="xsmall">Already on record elsewhere</Heading>
+          {related.some((r) => r.foundBySearch) && <Text>Tickets that aren't linked were found by searching Jira's current text, so some may be missing.</Text>}
           {related.map((r) => <RelatedTicket key={r.issueKey} ticket={r} />)}
         </Stack>
       )}

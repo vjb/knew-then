@@ -2,10 +2,9 @@
 // Everything is read as the person asking, so nobody sees a ticket or page they couldn't open anyway.
 // The agent and the panel only ever receive these results, which is what locks them to the past.
 import api, { route } from '@forge/api';
-import { rebuildAsOf, forAgent, linkKeysToCheck, momentsOf, defaultedToNow, absentPeople, pageIdsIn, pageNameFromUrl, versionAsOf, storageToText } from './asof';
+import { rebuildAsOf, forAgent, linkKeysToCheck, momentsOf, defaultedToNow, absentPeople, searchWordsOf, mentionsAny, pageIdsIn, pageNameFromUrl, versionAsOf, storageToText } from './asof';
 
 const FIELD_LIST = 'summary,description,status,assignee,reporter,priority,labels,duedate,issuelinks,created';
-const STOP_WORDS = new Set(['with', 'from', 'that', 'this', 'should', 'choice', 'decide', 'decision', 'about', 'what', 'which', 'into']);
 
 // Jira's list endpoints page at different sizes; follow them to the end.
 const readAll = async (makeRoute, listKey) => {
@@ -40,9 +39,9 @@ const loadTicket = async (issueKey) => {
 };
 
 // Earlier tickets in the same project sharing words with any title this ticket had by then.
-// Jira searches today's text, so this only finds candidates; each is rebuilt before use.
-const findRelatedKeys = async (ticket, asOf) => {
-  const words = [...new Set(ticket.pastTitles.join(' ').toLowerCase().match(/[a-z]{4,}/g) ?? [])].filter((w) => !STOP_WORDS.has(w)).slice(0, 6);
+// Jira searches today's text, so this only finds candidates: each is rebuilt, and kept only if it matched by then.
+// A ticket whose matching words have since been removed is never found.
+const findRelatedKeys = async (ticket, words) => {
   if (words.length === 0) return [];
   const [project] = ticket.issueKey.split('-');
   const jql = `project = "${project}" AND created <= "${ticket.created.slice(0, 10)}" AND key != "${ticket.issueKey}" AND (${words.map((w) => `text ~ "${w}"`).join(' OR ')}) ORDER BY created DESC`;
@@ -55,11 +54,31 @@ const findRelatedKeys = async (ticket, asOf) => {
   return (await res.json()).issues.map((i) => i.key);
 };
 
+// Every version of a page, or none: a partial list could name the wrong version as the one standing on a date.
+// Confluence gives at most 250 at a time and names the next batch by a cursor. Forge stops slow functions, so there is a limit.
+const MAX_VERSION_BATCHES = 20;
+const readVersions = async (id) => {
+  const versions = [];
+  let cursor = null;
+  for (let batch = 0; batch < MAX_VERSION_BATCHES; batch += 1) {
+    const res = await api.asUser().requestConfluence(cursor
+      ? route`/wiki/api/v2/pages/${id}/versions?limit=250&cursor=${cursor}`
+      : route`/wiki/api/v2/pages/${id}/versions?limit=250`);
+    if (!res.ok) return { unavailable: `Could not read page ${id} (${res.status}).` };
+    const { results, _links: links } = await res.json();
+    versions.push(...results);
+    if (!links?.next) return { versions };
+    cursor = new URL(links.next, 'https://confluence.invalid').searchParams.get('cursor');
+    if (!cursor) break;
+  }
+  return { unavailable: `Page ${id} has too many versions to read in full.`, incomplete: true };
+};
+
 // A Confluence page as it stood on the date. Works only when the app is also installed in Confluence.
 const pageAsOf = async (id, asOf) => {
-  const res = await api.asUser().requestConfluence(route`/wiki/api/v2/pages/${id}/versions?limit=250`);
-  if (!res.ok) return { id, unavailable: `Could not read page ${id} (${res.status}).` };
-  const { version, laterVersionsHidden } = versionAsOf((await res.json()).results, asOf);
+  const { versions, ...problem } = await readVersions(id);
+  if (!versions) return { id, ...problem };
+  const { version, laterVersionsHidden } = versionAsOf(versions, asOf);
   if (version === null) return { id, note: 'This page did not exist yet on that date.' };
   const page = await api.asUser().requestConfluence(route`/wiki/api/v2/pages/${id}?version=${version}&body-format=storage`);
   if (!page.ok) return { id, unavailable: `Could not read page ${id} (${page.status}).` };
@@ -88,7 +107,8 @@ export const buildContext = async (issueKey, asOf, alreadyLoaded, { forPanel = f
   // not as of the ticket's own last edit. The agent's actions never take this path: they stay on the date asked for.
   const around = forPanel && ticket.isOpenNow ? new Date().toISOString() : asOf;
   const linkedKeys = [...new Set(ticket.links.map((l) => l.key))];
-  const foundKeys = (await findRelatedKeys(ticket, asOf)).filter((k) => !linkedKeys.includes(k));
+  const words = searchWordsOf(ticket);
+  const foundKeys = (await findRelatedKeys(ticket, words)).filter((k) => !linkedKeys.includes(k));
   const categories = await statusCategories();
   ticket.statusCategory = categories[ticket.status?.toLowerCase()];
   const rebuilt = await Promise.all([...linkedKeys, ...foundKeys].map(async (k) => {
@@ -98,16 +118,20 @@ export const buildContext = async (issueKey, asOf, alreadyLoaded, { forPanel = f
       return null;
     }
   }));
-  // A found ticket must predate this one (Jira's date search is by day); a linked one is shown whenever the link stood.
+  // A found ticket must predate this one (Jira's date search is by day) and share its words by then.
+  // A linked one is shown whenever the link stood.
   // A link names a ticket by the key it had then. Show it by its key now, once, and drop what can't be opened or no longer exists.
   const nowKey = new Map(linkedKeys.map((k, i) => [k, rebuilt[i]?.issueKey]));
   const seen = new Set();
   ticket.links = ticket.links.map((l) => ({ ...l, key: nowKey.get(l.key) })).filter((l) => l.key && !seen.has(l.key) && seen.add(l.key));
   const currentLinked = ticket.links.map((l) => l.key);
-  const usable = rebuilt.filter((r) => r && !r.note && !r.error && (currentLinked.includes(r.issueKey) || new Date(r.created) < new Date(ticket.created)));
+  const usable = rebuilt.filter((r) => r && !r.note && !r.error && (currentLinked.includes(r.issueKey) || (new Date(r.created) < new Date(ticket.created) && mentionsAny(r, words))));
   // A moved ticket's old key leads to the same ticket as its new one, so keep one card per ticket.
   const related = [...new Map(usable.map((r) => [r.issueKey, r])).values()];
-  related.forEach((r) => { r.statusCategory = categories[r.status?.toLowerCase()]; });
+  related.forEach((r) => {
+    r.statusCategory = categories[r.status?.toLowerCase()];
+    r.foundBySearch = !currentLinked.includes(r.issueKey);
+  });
   const pages = await Promise.all(pageIdsIn(ticket).map(async (id) => ({ name: pageNameFromUrl(ticket, id), ...await pageAsOf(id, around).catch(() => ({ id, unavailable: `Could not read page ${id}.` })) })));
   // No moments here: they list later events, and this also goes to the agent.
   return { ticket, related, pages, absent: absentPeople(ticket, related) };
@@ -122,7 +146,7 @@ export const getOpening = async (issueKey, wantedAt) => {
 };
 
 // The two Rovo actions. Failures go back as text so the agent can say what went wrong.
-const NO_DATE_CHOSEN = "Nothing returned: that date is today's, not a past moment. Call this again with the date from earlier in this chat. If this chat has no date, ask the person for one.";
+const NO_DATE_CHOSEN = "Nothing returned: that date is today's or later, not a past moment. Call this again with the date from earlier in this chat. If this chat has no date, ask the person for one.";
 
 const guarded = (name, work) => async (input) => {
   console.log(`${name} called: ${input.issueKey} ${input.asOf}`);
