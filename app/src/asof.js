@@ -32,18 +32,32 @@ const current = (fields) => ({
 
 const relationFrom = (text, key) => (text ?? '').replace(/^This (issue|work item) /, '').replace(new RegExp(`\\s*${key}$`), '');
 
-// An import can record a link that was already there. That isn't an event, so history entries made only of
-// such repeats get no slider stop and don't count as hidden.
-const withoutRepeats = (histories) => {
+const inOrder = (histories) => [...histories].sort((a, b) => (
+  new Date(a.created) - new Date(b.created) || (Number(a.id) - Number(b.id)) || 0
+));
+
+const unchanged = (i) => (i.field === 'duedate'
+  ? ('from' in i || 'to' in i) && (i.from || null) === (i.to || null)
+  : Boolean(FIELDS[i.field]) && ('fromString' in i || 'toString' in i) && (i.fromString || null) === (i.toString || null));
+
+// An import can record a link that was already there, and a project move can record a field with its value
+// unchanged. Neither is an event, so history entries made only of them get no slider stop and don't count as hidden.
+const withoutRepeats = (histories, movedTo = {}) => {
   const linked = new Set();
-  return [...histories]
-    .sort((a, b) => new Date(a.created) - new Date(b.created))
+  return inOrder(histories)
     .map((h) => ({
       ...h,
       items: h.items.filter((i) => {
-        if (i.field !== 'Link' || !i.to) return true;
-        if (linked.has(i.to)) return false;
-        linked.add(i.to);
+        if (unchanged(i)) return false;
+        if (i.field !== 'Link') return true;
+        const key = movedTo[i.to ?? i.from] ?? (i.to ?? i.from);
+        if (!key) return true;
+        if (!i.to) {
+          linked.delete(key);
+          return true;
+        }
+        if (linked.has(key)) return false;
+        linked.add(key);
         return true;
       }),
     }))
@@ -55,7 +69,7 @@ const withoutRepeats = (histories) => {
 // History names a ticket by the key it had then, so a moved ticket's events are matched through its current key.
 const linksAsOf = (fields, histories, when, movedTo = {}) => {
   const events = new Map();
-  for (const h of [...histories].sort((a, b) => new Date(a.created) - new Date(b.created))) {
+  for (const h of inOrder(histories)) {
     for (const item of h.items) {
       if (item.field !== 'Link') continue;
       const oldKey = item.to ?? item.from;
@@ -93,9 +107,9 @@ export const rebuildAsOf = ({ key, fields, histories, comments, movedTo }, asOf)
   if (new Date(fields.created) > when) return { issueKey: key, asOf, note: 'This ticket did not exist yet on that date.' };
 
   const state = current(fields);
-  const later = withoutRepeats(histories)
+  const later = withoutRepeats(histories, movedTo)
     .filter((h) => new Date(h.created) > when)
-    .sort((a, b) => new Date(b.created) - new Date(a.created));
+    .reverse();
   const laterShown = later.filter((h) => h.items.some((i) => FIELD_WORDS[i.field]));
 
   for (const h of later) {
@@ -109,10 +123,10 @@ export const rebuildAsOf = ({ key, fields, histories, comments, movedTo }, asOf)
     }
   }
 
-  const titlesByThen = [fields.summary, ...histories.flatMap((h) => h.items.filter((i) => i.field === 'summary').flatMap((i) => [i.fromString, i.toString]))];
-  const undone = new Set(later.flatMap((h) => h.items.filter((i) => i.field === 'summary').map((i) => i.toString)));
-  const pastTitles = [...new Set(titlesByThen.filter((t) => t && !undone.has(t)))];
-  if (!pastTitles.includes(state.summary)) pastTitles.push(state.summary);
+  const earlierTitles = histories
+    .filter((h) => new Date(h.created) <= when)
+    .flatMap((h) => h.items.filter((i) => i.field === 'summary').flatMap((i) => [i.fromString, i.toString]));
+  const pastTitles = [...new Set([...earlierTitles, state.summary].filter(Boolean))];
 
   const visible = comments.filter((c) => new Date(c.created) <= when);
   // Only true of an open ticket with nothing hidden, so it can't reveal anything later.
@@ -165,7 +179,7 @@ export const forAgent = (result) => ({
 // For the panel only. It lists later events, so it must never go to the agent.
 const FIELD_WORDS = { summary: 'title', description: 'description', status: 'status', assignee: 'assignee', reporter: 'reporter', priority: 'priority', Link: 'links', labels: 'labels', duedate: 'due date' };
 
-export const momentsOf = ({ fields, histories, comments }) => {
+export const momentsOf = ({ fields, histories, comments, movedTo }) => {
   const stops = new Map();
   const add = (at, label) => {
     const key = new Date(at).toISOString();
@@ -173,7 +187,7 @@ export const momentsOf = ({ fields, histories, comments }) => {
   };
   add(fields.created, 'Ticket created');
   for (const c of comments) add(c.created, `${c.author?.displayName ?? 'Someone'} commented`);
-  for (const h of withoutRepeats(histories)) {
+  for (const h of withoutRepeats(histories, movedTo)) {
     const words = [...new Set(h.items.map((i) => FIELD_WORDS[i.field]).filter(Boolean))];
     if (words.length === 0) continue;
     // Imported history has no real author, so name a person only when there is one.

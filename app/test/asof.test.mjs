@@ -296,3 +296,109 @@ test('a link to a ticket that later moved appears only from the day it was added
   assert.deepEqual(rebuildAsOf(moved, '2023-02-01T00:00:00Z').links, []);
   assert.deepEqual(rebuildAsOf(moved, '2023-04-01T00:00:00Z').links, [{ key: 'NEW-14', relation: 'clones' }]);
 });
+
+test('two changes at the same timestamp undo in reverse id order, whichever order Jira returned them', () => {
+  const first = {
+    id: '100',
+    created: '2026-02-01T12:00:00.000Z',
+    items: [
+      { field: 'status', fromString: 'To Do', toString: 'In Review' },
+      { field: 'Link', to: 'T-9', toString: 'This work item blocks T-9' },
+    ],
+  };
+  const second = {
+    id: '101',
+    created: '2026-02-01T12:00:00.000Z',
+    items: [
+      { field: 'status', fromString: 'In Review', toString: 'Done' },
+      { field: 'Link', from: 'T-9', fromString: 'This work item blocks T-9' },
+    ],
+  };
+  for (const histories of [[first, second], [second, first]]) {
+    const base = { ...ticket, fields: { ...ticket.fields, status: { name: 'Done' }, issuelinks: [] }, histories, comments: [] };
+    assert.equal(rebuildAsOf(base, '2026-01-15T00:00:00Z').status, 'To Do');
+    assert.deepEqual(rebuildAsOf(base, '2026-03-01T00:00:00Z').links, []);
+  }
+});
+
+test('a link removed and later re-added gets its own slider stop and hides later state on an open ticket, even across a project move', () => {
+  const relinked = {
+    key: 'T-10',
+    fields: {
+      created: '2026-01-01T00:00:00Z',
+      summary: 'Open decision',
+      status: { name: 'In Progress', statusCategory: { key: 'indeterminate' } },
+      labels: [],
+      issuelinks: [{ type: { outward: 'relates to' }, outwardIssue: { key: 'NEW-14' } }],
+    },
+    histories: [
+      { created: '2026-01-15T00:00:00Z', items: [{ field: 'Link', to: 'OLD-7', toString: 'This work item relates to OLD-7' }] },
+      { created: '2026-02-01T00:00:00Z', items: [{ field: 'Link', from: 'OLD-7', fromString: 'This work item relates to OLD-7' }] },
+      { created: '2026-04-01T00:00:00Z', items: [{ field: 'Link', to: 'NEW-14', toString: 'This work item relates to NEW-14' }] },
+    ],
+    comments: [],
+    movedTo: { 'OLD-7': 'NEW-14' },
+  };
+  assert.ok(momentsOf(relinked).some((m) => m.at.startsWith('2026-04-01')));
+  const march = rebuildAsOf(relinked, '2026-03-15T00:00:00Z');
+  assert.equal(march.laterChangesHidden, 1);
+  assert.equal(march.isOpenNow, false);
+
+  const importedMoveRepeat = {
+    ...relinked,
+    histories: [
+      { created: '2026-01-15T00:00:00Z', items: [{ field: 'Link', to: 'OLD-7', toString: 'This work item relates to OLD-7' }] },
+      { created: '2026-10-31T00:00:00Z', items: [{ field: 'Link', to: 'NEW-14', toString: 'This work item relates to NEW-14' }] },
+    ],
+  };
+  assert.ok(!momentsOf(importedMoveRepeat).some((m) => m.at.startsWith('2026-10-31')));
+  assert.equal(rebuildAsOf(importedMoveRepeat, '2026-02-01T00:00:00Z').laterChangesHidden, 0);
+});
+
+test('pastTitles keeps a title used earlier even when a later rename reuses it', () => {
+  const bounced = {
+    ...ticket,
+    fields: { ...ticket.fields, summary: 'Try Beta' },
+    histories: [
+      { created: '2026-01-05T00:00:00Z', items: [{ field: 'summary', fromString: 'Use Alpha', toString: 'Try Beta' }] },
+      { created: '2026-01-10T00:00:00Z', items: [{ field: 'summary', fromString: 'Try Beta', toString: 'Use Alpha' }] },
+      { created: '2026-03-01T00:00:00Z', items: [{ field: 'summary', fromString: 'Use Alpha', toString: 'Later Gamma' }] },
+      { created: '2026-03-05T00:00:00Z', items: [{ field: 'summary', fromString: 'Later Gamma', toString: 'Try Beta' }] },
+    ],
+    comments: [],
+  };
+  const r = rebuildAsOf(bounced, '2026-02-01T00:00:00Z');
+  assert.equal(r.summary, 'Use Alpha');
+  assert.ok(r.pastTitles.includes('Try Beta'));
+  assert.ok(!r.pastTitles.includes('Later Gamma'));
+});
+
+test('a project move that leaves status and due date unchanged makes no stop and hides nothing (#177)', () => {
+  const movedProject = {
+    key: 'NEW-1',
+    fields: {
+      created: '2026-01-01T00:00:00Z',
+      summary: 'Open decision',
+      status: { name: 'To Do', statusCategory: { key: 'new' } },
+      duedate: '2026-03-01',
+      labels: [],
+    },
+    histories: [
+      {
+        created: '2026-02-15T00:00:00Z',
+        author: { accountType: 'atlassian', displayName: 'Ana' },
+        items: [
+          { field: 'project', from: '10001', fromString: 'Old', to: '10002', toString: 'New' },
+          { field: 'Key', fromString: 'OLD-1', toString: 'NEW-1' },
+          { field: 'status', from: '10000', fromString: 'To Do', to: '10100', toString: 'To Do' },
+          { field: 'duedate', from: '2026-03-01', fromString: '2026-03-01 00:00:00.0', to: '2026-03-01', toString: '2026-03-01 00:00:00.0' },
+        ],
+      },
+    ],
+    comments: [],
+  };
+  assert.deepEqual(momentsOf(movedProject).map((m) => m.label), ['Ticket created']);
+  const beforeMove = rebuildAsOf(movedProject, '2026-01-15T00:00:00Z');
+  assert.equal(beforeMove.laterChangesHidden, 0);
+  assert.equal(beforeMove.isOpenNow, true);
+});

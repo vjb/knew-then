@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import ForgeReconciler, { Box, Button, Heading, Inline, Label, Link, Lozenge, Range, SectionMessage, Spinner, Stack, Strong, Text, useProductContext, xcss } from '@forge/react';
 import { invoke, rovo } from '@forge/bridge';
+import { linkParts, PAGE_PREVIEW, preview, relatedDescription } from './text';
 
 const longDay = (iso) => new Date(iso).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
 // The date for the agent's prompt: readable, but exact, because several events can share a day.
@@ -33,18 +34,13 @@ const statusLook = (status, category) => {
 const StatusBadge = ({ status, category }) => <Lozenge key={status} appearance={statusLook(status, category)}>{status ?? 'No status'}</Lozenge>;
 
 // Long URLs overflow a narrow panel, so each becomes a short link, and the text around it stays as it was.
-const linkLabel = (url) => {
-  const page = url.match(/\/pages\/\d+\/([^?#]+)/);
-  return page ? decodeURIComponent(page[1]).replace(/\+/g, ' ') : new URL(url).hostname;
-};
-
 const TextWithLinks = ({ text }) => (
   <Stack space="space.050">
     {(text ?? '').replace(/!\S+\.(?:png|jpe?g|gif)(?:\|[^!\n]*)?!/gi, '[image]').split(/\n+/).map((line, n) => (
       <Text key={`${n}-${line.slice(0, 20)}`}>
-        {line.split(/(https?:\/\/\S+)/g).map((part, i) => (/^https?:\/\//.test(part)
-          ? <Link key={`${i}-${part}`} href={part} openNewTab>{linkLabel(part)}</Link>
-          : part))}
+        {linkParts(line).map((part, i) => (typeof part === 'string'
+          ? part
+          : <Link key={`${i}-${part.url}`} href={part.url} openNewTab>{part.label}</Link>))}
       </Text>
     ))}
   </Stack>
@@ -63,21 +59,22 @@ const Said = ({ comment }) => (
 );
 
 // One rebuilt linked or related ticket, as a card.
-const RelatedTicket = ({ ticket }) => (
-  <Box xcss={card}>
-    <Stack space="space.100">
-      <Inline space="space.100" alignBlock="center" shouldWrap>
-        <TicketLink issueKey={ticket.issueKey} />
-        <StatusBadge status={ticket.status} category={ticket.statusCategory} />
-      </Inline>
-      <Text><Strong>{ticket.summary}</Strong></Text>
-      {ticket.comments.filter((c) => c.text && c.isPerson).map((c) => <Said key={c.created} comment={c} />)}
-    </Stack>
-  </Box>
-);
-
-const PAGE_PREVIEW = 400;
-const preview = (text) => `${text.slice(0, PAGE_PREVIEW).replace(/\s+\S*$/, '')}...`;
+const RelatedTicket = ({ ticket }) => {
+  const description = relatedDescription(ticket);
+  return (
+    <Box xcss={card}>
+      <Stack space="space.100">
+        <Inline space="space.100" alignBlock="center" shouldWrap>
+          <TicketLink issueKey={ticket.issueKey} />
+          <StatusBadge status={ticket.status} category={ticket.statusCategory} />
+        </Inline>
+        <Text><Strong>{ticket.summary}</Strong></Text>
+        {description && <TextWithLinks text={description} />}
+        {ticket.comments.filter((c) => c.text && c.isPerson).map((c) => <Said key={c.created} comment={c} />)}
+      </Stack>
+    </Box>
+  );
+};
 
 const Page = ({ page }) => {
   const [whole, setWhole] = useState(false);

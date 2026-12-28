@@ -7,15 +7,27 @@ export const setSite = (next) => { site = { tickets: {}, found: [], pages: {}, .
 
 const reply = (body, status = 200) => ({ ok: status < 400, status, json: async () => body });
 
+const pageOf = (items = [], searchParams) => {
+  const start = Number(searchParams.get('startAt') ?? 0);
+  const limit = searchParams.has('maxResults') ? Number(searchParams.get('maxResults')) : 100;
+  return { slice: items.slice(start, start + limit), total: items.length };
+};
+
 const requestJira = async (url) => {
-  const { pathname } = new URL(url, 'https://jira.invalid');
+  const { pathname, searchParams } = new URL(url, 'https://jira.invalid');
   if (pathname === '/rest/api/3/status') return reply([]);
   if (pathname === '/rest/api/3/search/jql') return reply({ issues: site.found.map((key) => ({ key })) });
   const [, key, list] = pathname.match(/^\/rest\/api\/3\/issue\/([^/]+)(?:\/(\w+))?$/);
   const ticket = site.tickets[key];
   if (!ticket) return reply({}, 404);
-  if (list === 'changelog') return reply({ values: ticket.histories ?? [], total: ticket.histories?.length ?? 0 });
-  if (list === 'comment') return reply({ comments: ticket.comments ?? [], total: ticket.comments?.length ?? 0 });
+  if (list === 'changelog') {
+    const { slice, total } = pageOf(ticket.histories, searchParams);
+    return reply({ values: slice, total });
+  }
+  if (list === 'comment') {
+    const { slice, total } = pageOf(ticket.comments, searchParams);
+    return reply({ comments: slice, total });
+  }
   return reply({ key, fields: ticket.fields });
 };
 
