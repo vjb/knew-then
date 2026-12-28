@@ -29,3 +29,11 @@ export const linkParts = (line) => line.split(/(https?:\/\/\S+)/g).flatMap((part
     ? [...acc.slice(0, -1), acc[acc.length - 1] + item]
     : [...acc, item]
 ), []);
+
+export const PAGE_PREVIEW = 400;
+export const preview = (text) => `${text.slice(0, PAGE_PREVIEW).replace(/\s+\S*$/, '')}...`;
+
+export const relatedDescription = (ticket) => {
+  if (!ticket.description || ticket.comments.some((c) => c.text && c.isPerson)) return null;
+  return ticket.description.length > PAGE_PREVIEW ? preview(ticket.description) : ticket.description;
+};

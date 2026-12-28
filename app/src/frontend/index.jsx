@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import ForgeReconciler, { Box, Button, Heading, Inline, Label, Link, Lozenge, Range, SectionMessage, Spinner, Stack, Strong, Text, useProductContext, xcss } from '@forge/react';
 import { invoke, rovo } from '@forge/bridge';
-import { linkParts } from './text';
+import { linkParts, PAGE_PREVIEW, preview, relatedDescription } from './text';
 
 const longDay = (iso) => new Date(iso).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
 // The date for the agent's prompt: readable, but exact, because several events can share a day.
@@ -59,21 +59,22 @@ const Said = ({ comment }) => (
 );
 
 // One rebuilt linked or related ticket, as a card.
-const RelatedTicket = ({ ticket }) => (
-  <Box xcss={card}>
-    <Stack space="space.100">
-      <Inline space="space.100" alignBlock="center" shouldWrap>
-        <TicketLink issueKey={ticket.issueKey} />
-        <StatusBadge status={ticket.status} category={ticket.statusCategory} />
-      </Inline>
-      <Text><Strong>{ticket.summary}</Strong></Text>
-      {ticket.comments.filter((c) => c.text && c.isPerson).map((c) => <Said key={c.created} comment={c} />)}
-    </Stack>
-  </Box>
-);
-
-const PAGE_PREVIEW = 400;
-const preview = (text) => `${text.slice(0, PAGE_PREVIEW).replace(/\s+\S*$/, '')}...`;
+const RelatedTicket = ({ ticket }) => {
+  const description = relatedDescription(ticket);
+  return (
+    <Box xcss={card}>
+      <Stack space="space.100">
+        <Inline space="space.100" alignBlock="center" shouldWrap>
+          <TicketLink issueKey={ticket.issueKey} />
+          <StatusBadge status={ticket.status} category={ticket.statusCategory} />
+        </Inline>
+        <Text><Strong>{ticket.summary}</Strong></Text>
+        {description && <TextWithLinks text={description} />}
+        {ticket.comments.filter((c) => c.text && c.isPerson).map((c) => <Said key={c.created} comment={c} />)}
+      </Stack>
+    </Box>
+  );
+};
 
 const Page = ({ page }) => {
   const [whole, setWhole] = useState(false);
