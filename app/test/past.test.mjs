@@ -62,3 +62,23 @@ test('panel and agent both withhold an undated link; only the panel is told ther
   assert.deepEqual(withLink, without);
   for (const result of withLink) assert.match(result.limits.join(' '), /links/i);
 });
+
+test('a ticket found by search counts only if its own words matched by the date', async () => {
+  const edited = [{ created: '2026-03-01T00:00:00Z', items: [{ field: 'description', fromString: 'Dull notes', toString: 'A gateway outage' }] }];
+  const early = { created: '2026-01-05T00:00:00Z' };
+  useSite({
+    tickets: {
+      'T-1': ticket('Choose payment gateways'),
+      'T-2': ticket('Notes', { ...early, description: doc('A gateway outage') }, { histories: edited }),
+      'T-3': ticket('Gateway checklist', early),
+    },
+    found: ['T-2', 'T-3'],
+  });
+  const { related } = await past.buildContext('T-1', DATE);
+  assert.deepEqual(related.map((r) => [r.issueKey, r.foundBySearch]), [['T-3', true]]);
+  const later = await past.buildContext('T-1', '2026-04-01T00:00:00Z');
+  assert.deepEqual(later.related.map((r) => r.issueKey), ['T-2', 'T-3']);
+  const seen = await past.getDecisionContext({ issueKey: 'T-1', asOf: DATE });
+  assert.match(seen.limits.join(' '), /search/i);
+  assert.equal('foundBySearch' in seen.related[0], false);
+});

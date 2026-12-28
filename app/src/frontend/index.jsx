@@ -150,6 +150,7 @@ const View = ({ view }) => {
       {related.length > 0 && (
         <Stack space="space.100">
           <Heading size="xsmall">Already on record elsewhere</Heading>
+          {related.some((r) => r.foundBySearch) && <Text>Tickets that aren't linked were found by searching Jira's current text, so some may be missing.</Text>}
           {related.map((r) => <RelatedTicket key={r.issueKey} ticket={r} />)}
         </Stack>
       )}

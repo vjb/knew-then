@@ -140,7 +140,7 @@ export const rebuildAsOf = ({ key, fields, histories, comments, movedTo }, asOf)
 // What the agent receives. The panel may count what came later; the agent gets no sign of it.
 // Jira's timestamps carry a local offset, which the model misreads as UTC, so they go as UTC.
 const utc = (t) => (t ? new Date(t).toISOString() : t);
-const ticketForAgent = ({ laterChangesHidden, laterCommentsHidden, undatedLinks, isOpenNow, ...t }) => ({
+const ticketForAgent = ({ laterChangesHidden, laterCommentsHidden, undatedLinks, isOpenNow, foundBySearch, ...t }) => ({
   ...t,
   ...(t.created && { created: utc(t.created) }),
   ...(t.comments && { comments: t.comments.map((c) => ({ ...c, created: utc(c.created) })) }),
@@ -152,6 +152,7 @@ const pageForAgent = ({ laterVersionsHidden, incomplete, ...p }) => (p.unavailab
 // The same words with every answer, whatever was left out, so they can't hint that anything was.
 const LIMITS = [
   "Links are listed only when Jira recorded when they were added, so a link missing here isn't proof there was none.",
+  "Related tickets that aren't linked come from a search of Jira's current text, so some may be missing.",
 ];
 export const forAgent = (result) => ({
   ...(result.ticket
@@ -211,6 +212,18 @@ export const absentPeople = (ticket, related) => {
     }
   }
   return [...absent].map(([name, tickets]) => ({ name, tickets })).sort((a, b) => b.tickets.length - a.tickets.length);
+};
+
+// The words used to look for related tickets: from any title the ticket had by then.
+const STOP_WORDS = new Set(['with', 'from', 'that', 'this', 'should', 'choice', 'decide', 'decision', 'about', 'what', 'which', 'into']);
+export const searchWordsOf = (ticket) => [...new Set(ticket.pastTitles.join(' ').toLowerCase().match(/[a-z]{4,}/g) ?? [])]
+  .filter((w) => !STOP_WORDS.has(w)).slice(0, 6);
+
+// Whether a rebuilt ticket's own text used one of those words by its date. Common endings are ignored, roughly as
+// Jira's search does; where the two disagree, the ticket is left out.
+export const mentionsAny = (ticket, words) => {
+  const text = [ticket.summary, ticket.description, ...ticket.comments.map((c) => c.text)].filter(Boolean).join(' ').toLowerCase();
+  return words.some((w) => new RegExp(`\\b${w.replace(/(?<=[a-z]{3})(ing|ed|es|s|e)$/, '')}`).test(text));
 };
 
 // Confluence page IDs written into a rebuilt ticket's text, so a page cited later can't appear early.
