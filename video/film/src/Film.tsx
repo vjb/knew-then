@@ -1,4 +1,4 @@
-// The film: real takes of the app in a framed window, with zooms, type, the timeline graphic and sound.
+// The film: real takes of the app, cropped to what matters, with type, the timeline graphic and sound.
 // Every product screen comes from a recorded take. Nothing here draws a picture of the app.
 import React from 'react';
 import {
@@ -11,8 +11,9 @@ const INK = '#F4F7FB';
 const ACCENT = '#FFB454';
 const FONT = '"Segoe UI", Inter, system-ui, sans-serif';
 
-type Part = {start: number; frames: number};
-type Scene = {n: number; from: number; frames: number; audio: string; take: string | null; parts: Part[]; shortened: boolean; zoom: number[]; kicker: string};
+type PaneSpec = {x: number; y: number; w: number; h: number; dx: number; dy: number; dw: number; dh: number};
+type Part = {start: number; frames: number; panes: PaneSpec[]};
+type Scene = {n: number; from: number; frames: number; audio: string; take: string | null; parts: Part[]; shortened: boolean; kicker: string; note: string};
 
 const Backdrop: React.FC = () => {
   const f = useCurrentFrame();
@@ -49,6 +50,16 @@ const ColdOpen: React.FC = () => {
   );
 };
 
+// One crop of the take, placed on the film. The whole take is scaled and shifted, so the footage itself is untouched.
+const Pane: React.FC<{spec: PaneSpec; src: string; startFrom: number}> = ({spec, src, startFrom}) => {
+  const scale = spec.dw / spec.w;
+  return (
+    <div style={{position: 'absolute', left: spec.dx, top: spec.dy, width: spec.dw, height: spec.dh, overflow: 'hidden', borderRadius: 14, background: '#fff', boxShadow: '0 30px 90px rgba(0,0,0,.5)'}}>
+      <OffthreadVideo src={src} startFrom={startFrom} muted style={{position: 'absolute', width: 1920 * scale, height: 1080 * scale, left: -spec.x * scale, top: -spec.y * scale, maxWidth: 'none'}} />
+    </div>
+  );
+};
+
 // The recorded take, in order, cutting only the marked waits. If a take runs short, its last frame holds.
 const Footage: React.FC<{scene: Scene}> = ({scene}) => {
   let at = 0;
@@ -58,7 +69,7 @@ const Footage: React.FC<{scene: Scene}> = ({scene}) => {
   const items = scene.parts.map((p, i) => {
     const el = (
       <Sequence key={i} from={at} durationInFrames={p.frames}>
-        <OffthreadVideo src={src} startFrom={p.start} muted style={{width: '100%', height: '100%'}} />
+        {p.panes.map((spec) => <Pane key={spec.dx} spec={spec} src={src} startFrom={p.start} />)}
       </Sequence>
     );
     at += p.frames;
@@ -70,7 +81,7 @@ const Footage: React.FC<{scene: Scene}> = ({scene}) => {
       {used < scene.frames && (
         <Sequence from={used} durationInFrames={scene.frames - used}>
           <Freeze frame={0}>
-            <OffthreadVideo src={src} startFrom={last.start + last.frames - 1} muted style={{width: '100%', height: '100%'}} />
+            <>{last.panes.map((spec) => <Pane key={spec.dx} spec={spec} src={src} startFrom={last.start + last.frames - 1} />)}</>
           </Freeze>
         </Sequence>
       )}
@@ -78,31 +89,14 @@ const Footage: React.FC<{scene: Scene}> = ({scene}) => {
   );
 };
 
-// A browser-like frame on the backdrop, with a slow camera move into the part that matters.
-const Window: React.FC<{scene: Scene}> = ({scene}) => {
-  const f = useCurrentFrame();
-  const {fps} = useVideoConfig();
-  const enter = spring({frame: f, fps, config: {damping: 200}, durationInFrames: 20});
-  const [x, y, scale] = scene.zoom;
-  const z = interpolate(f, [0, Math.min(45, scene.frames / 2)], [1, scale], {easing: Easing.bezier(0.4, 0, 0.2, 1), extrapolateRight: 'clamp'});
-  const fade = interpolate(f, [scene.frames - 8, scene.frames], [1, 0.97], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
-  return (
-    <AbsoluteFill style={{justifyContent: 'center', alignItems: 'center', opacity: fade}}>
-      <div style={{width: 1700, height: 1000, marginBottom: 20, borderRadius: 18, overflow: 'hidden', background: '#fff', boxShadow: '0 40px 120px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.08)', transform: `scale(${0.97 + 0.03 * enter})`}}>
-        <div style={{height: 44, background: '#E9EDF3', display: 'flex', alignItems: 'center', gap: 9, paddingLeft: 18}}>
-          {['#FF5F57', '#FEBC2E', '#28C840'].map((c) => <div key={c} style={{width: 14, height: 14, borderRadius: 7, background: c}} />)}
-        </div>
-        <div style={{width: 1700, height: 956, overflow: 'hidden', position: 'relative'}}>
-          <div style={{width: '100%', height: '100%', transform: `scale(${z})`, transformOrigin: `${x * 100}% ${y * 100}%`}}>
-            <Footage scene={scene} />
-          </div>
-        </div>
-      </div>
-      <Tag text={scene.shortened ? 'Sample data  ·  agent wait shortened' : 'Sample data'} />
-      <div style={{position: 'absolute', right: 60, bottom: 24, fontFamily: FONT, fontSize: 24, fontWeight: 700, color: ACCENT, letterSpacing: 2.5}}>{scene.kicker}</div>
-    </AbsoluteFill>
-  );
-};
+const Window: React.FC<{scene: Scene}> = ({scene}) => (
+  <AbsoluteFill>
+    <Footage scene={scene} />
+    <Tag text={scene.shortened ? 'Sample data  ·  agent wait shortened' : 'Sample data'} />
+    {scene.note && <div style={{position: 'absolute', left: 110, top: 250, fontFamily: FONT, fontSize: 40, fontWeight: 700, color: INK}}>{scene.note}</div>}
+    <div style={{position: 'absolute', right: 60, bottom: 24, fontFamily: FONT, fontSize: 24, fontWeight: 700, color: ACCENT, letterSpacing: 2.5}}>{scene.kicker}</div>
+  </AbsoluteFill>
+);
 
 // A diagram of the story, not a picture of the app. It runs backward, then gives way to the real slider.
 const STOPS = [
@@ -114,11 +108,11 @@ const STOPS = [
 
 const Timeline: React.FC<{frames: number}> = ({frames}) => {
   const f = useCurrentFrame();
-  const appear = interpolate(f, [0, 15], [0, 1], {extrapolateRight: 'clamp'});
-  const leave = interpolate(f, [frames - 15, frames], [1, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+  const appear = interpolate(f, [0, 8], [0, 1], {extrapolateRight: 'clamp'});
+  const leave = interpolate(f, [frames - 6, frames], [1, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
   const head = interpolate(f, [30, frames - 30], [1580, 1120], {easing: Easing.bezier(0.6, 0, 0.2, 1), extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
   return (
-    <AbsoluteFill style={{background: 'rgba(6,14,28,.94)', opacity: appear * leave, fontFamily: FONT}}>
+    <AbsoluteFill style={{background: '#060E1C', opacity: appear * leave, fontFamily: FONT}}>
       <div style={{position: 'absolute', top: 540, left: 200, width: 1380, height: 6, background: 'rgba(255,255,255,.22)', borderRadius: 3}} />
       <div style={{position: 'absolute', top: 540, left: 200, width: head - 200, height: 6, background: ACCENT, borderRadius: 3}} />
       {STOPS.map((s) => {
@@ -146,22 +140,21 @@ const Close: React.FC = () => (
 );
 
 export const Film: React.FC = () => {
-  const {fps} = useVideoConfig();
   const scenes = plan.scenes as Scene[];
   const f = useCurrentFrame();
   // Music sits under the voice, and comes up alone at the open and the close.
   const lastStart = scenes[scenes.length - 1].from;
-  const music = interpolate(f, [0, plan.openFrames, plan.openFrames + 30, lastStart, lastStart + 40, plan.totalFrames - 45, plan.totalFrames], [0.5, 0.5, 0.13, 0.15, 0.3, 0.3, 0], {extrapolateRight: 'clamp'});
+  const music = interpolate(f, [0, plan.openFrames, plan.openFrames + 30, lastStart, lastStart + 40, plan.totalFrames - 90, plan.totalFrames], [0.32, 0.32, 0.1, 0.1, 0.18, 0.18, 0], {extrapolateRight: 'clamp'});
   return (
     <AbsoluteFill style={{background: NAVY}}>
       <Backdrop />
-      <Audio src={staticFile('music.mp3')} volume={music} />
+      {(plan as {music?: boolean}).music !== false && <Audio src={staticFile('music.mp3')} volume={music} />}
       <Sequence durationInFrames={plan.openFrames}><ColdOpen /></Sequence>
       {scenes.map((s) => (
         <Sequence key={s.n} from={s.from} durationInFrames={s.frames}>
           <Audio src={staticFile(s.audio)} />
           {s.take ? <Window scene={s} /> : <Close />}
-          {s.n === 2 && <Sequence durationInFrames={Math.round(5.2 * fps)}><Timeline frames={Math.round(5.2 * fps)} /></Sequence>}
+          {s.n === 2 && <Sequence durationInFrames={plan.timelineFrames}><Timeline frames={plan.timelineFrames} /></Sequence>}
         </Sequence>
       ))}
     </AbsoluteFill>

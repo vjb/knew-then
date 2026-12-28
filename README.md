@@ -10,29 +10,30 @@ On a decision that's still open, the same view becomes **Before you decide**, wh
 
 ## Where it stands
 
-**As of the end of 2026-10-31.**
+**As of 2026-11-01.**
 
 | Area | State | How we know |
 |---|---|---|
-| Rewind panel, absent people | Works | Independent testers, on the build before the latest fixes |
-| Install from the real link | Works on the demo site | A persona installed it as an admin, working in 9 min 19 s |
-| Rovo agent, date lock | Works | Answers checked by hand against raw history; a persona also used it |
-| Confluence pages as of a date | Works | A persona and Claude, on a real page with 3 versions |
-| Before you decide | Works | Claude; a persona also viewed it |
+| Rewind panel, absent people | Works | Independent testers over several rounds; last batch of fixes in the latest retest |
+| Install from the real link | Works on the demo site | A persona installed it as an admin; not yet tried on an empty site |
+| Rovo agent, date lock | Works, with a stated limit | See below |
+| Confluence pages as of a date | Works | On a real page with 3 versions. Testers' accounts can't open that page, so only one account has shown it |
+| Before you decide | Works | Independent testers |
 | No Rovo on the site | Works | Claude, on a second site, on one trivial ticket |
-| Latest fixes | Awaiting retest | Round 3 passed most earlier fixes; fixes since then are deployed but not independently retested |
-| Video | Draft from real footage | Three-act recut in progress; mock judge criticized the first cut |
+| Video | Final cut waiting for vjb | Blind critic, screen auditor, audio reviewer and mock judge, with fixes after |
 
-**Findings:** 57 filed from independent testers and a mock judge, many fixed; about 23 open, mostly video and polish. [See them all](https://github.com/vjb/knew-then/issues?q=is%3Aissue).
+**The date lock, honestly:** the agent chooses the date it asks for. On follow-ups naming no date, 4 of 8 used today's date, and some reported the later incident. The actions now refuse a date that has fallen back on today. After that, none of the 8 reported anything later, and a 15-question test was clean, every answer read by hand. This can't catch any other wrong date.
 
-**Open, most important first:** the film, which isn't good enough yet; first load time; the install on an empty site; slider details for screen readers; and the placeholder privacy link, for the submission gate.
+**Findings:** independent testers and reviewers have filed about 110; the open ones are [here](https://github.com/vjb/knew-then/issues). Those labelled `needs-signoff` are false findings or platform limits waiting on vjb.
+
+**Open, most important first:** first load (12 to 28 seconds in testers' runs); the install on an empty site; slider details for screen readers and touch-target sizes, which UI Kit doesn't let us set; and the placeholder privacy link.
 
 **Honest gaps:**
 - **Real data:** the agent's good questions come from a story Claude wrote. That shows the mechanics, not that it finds insight in a real team's history.
 - **A stranger's site:** the install hasn't been tried on an empty site, which is what a judge may have.
 - **Judges' scores:** no number predicts placing. [Calibration was tried and dropped](https://github.com/vjb/studio/blob/main/instances/codegeist/NOTES.md).
 
-**Next:** panel design pass → re-record → film → independent reviewers → retest → submit gate (vjb). The agent's prompt also changed after its 15-question test, so that's due again.
+**Next:** vjb's final cut, then the submission gate.
 
 ## The idea in one story
 
@@ -59,7 +60,7 @@ The sample data is labelled as sample data, here and in the video.
 
 ## How the date lock works
 
-Our action only ever hands the agent the past. Rovo may also give it today's ticket as context, so the rest rests on its instructions. In a test of 15 plain questions across 3 dates, in fresh chats, it used the right date every time and no answer mentioned anything later. That's good evidence on one story, not a guarantee. **This only applies to Ask the Past:** plain Rovo, in the same chat, sees everything.
+Our actions return a ticket rebuilt as of the date they're given, and nothing later. The model chooses that date, so it's the weak point: an action refuses a date that has fallen back on today, and the agent is told to keep the chat's date. Rovo may also give the agent today's ticket as context, so the rest rests on its instructions.
 
 ```mermaid
 flowchart TB
@@ -79,6 +80,8 @@ flowchart TB
 **What the guarantee covers:** the data our app returns. The rebuild logic is in [`app/src/asof.js`](app/src/asof.js), with tests.
 
 **What it doesn't cover:**
+- A model that picks some other wrong date: the check only catches a fall back on today.
+- On an open decision, the agent reads as of the ticket's last change, so it misses later changes on related tickets. The panel shows them.
 - Rovo draws ticket keys as live chips, so today's title can sit beside a past answer.
 - Jira's own AI summary and linked-items box, on the same page, show today's data.
 - The agent runs inside Rovo, which attaches the open ticket as context (at least its current title and status; how much more isn't known) and may have other Rovo abilities. It's told to use only our action's result, and a model can break that. That test was on an earlier version of its prompt.
@@ -86,7 +89,19 @@ flowchart TB
 
 ## Screens
 
-Real screenshots of the panel are coming once the retest settles the design.
+Real screenshots of the live panel, on sample data.
+
+**Rewound to the day of the decision:**
+
+![The panel rewound to May 14, 2026](docs/rewind-may-14.png)
+
+**Who wasn't there, and what they'd already written:**
+
+![People not in the conversation, and dated comments on earlier tickets](docs/on-record.png)
+
+**A decision that's still open:**
+
+![The panel on an open decision, headed Before you decide](docs/before-you-decide.png)
 
 ## Try it
 

@@ -2,7 +2,7 @@
 // Everything is read as the person asking, so nobody sees a ticket or page they couldn't open anyway.
 // The agent and the panel only ever receive these results, which is what locks them to the past.
 import api, { route } from '@forge/api';
-import { rebuildAsOf, momentsOf, absentPeople, pageIdsIn, pageNameFromUrl, versionAsOf, storageToText } from './asof';
+import { rebuildAsOf, linkKeysToCheck, momentsOf, defaultedToNow, absentPeople, pageIdsIn, pageNameFromUrl, versionAsOf, storageToText } from './asof';
 
 const FIELD_LIST = 'summary,description,status,assignee,reporter,priority,labels,duedate,issuelinks,created';
 const STOP_WORDS = new Set(['with', 'from', 'that', 'this', 'should', 'choice', 'decide', 'decision', 'about', 'what', 'which', 'into']);
@@ -28,7 +28,15 @@ const loadTicket = async (issueKey) => {
     readAll((startAt) => route`/rest/api/3/issue/${key}/changelog?startAt=${startAt}&maxResults=100`, 'values'),
     readAll((startAt) => route`/rest/api/3/issue/${key}/comment?startAt=${startAt}&maxResults=100`, 'comments'),
   ]);
-  return { key, fields, histories, comments };
+  // Jira answers an old key with the ticket's current one, which shows that it moved.
+  const movedTo = {};
+  await Promise.all(linkKeysToCheck({ fields, histories }).map(async (old) => {
+    const moved = await api.asUser().requestJira(route`/rest/api/3/issue/${old}?fields=summary`).catch(() => null);
+    if (!moved?.ok) return;
+    const current = (await moved.json()).key;
+    if (current !== old) movedTo[old] = current;
+  }));
+  return { key, fields, histories, comments, movedTo };
 };
 
 // Earlier tickets in the same project sharing words with any title this ticket had by then.
@@ -59,23 +67,48 @@ const pageAsOf = async (id, asOf) => {
   return { id, title: body.title, version, laterVersionsHidden, text: storageToText(body.body?.storage?.value) };
 };
 
+// Jira's own category for each status name, since change history only gives a past status's name.
+// If this can't be read, the panel falls back on common names.
+const statusCategories = async () => {
+  try {
+    const res = await api.asUser().requestJira(route`/rest/api/3/status`);
+    if (!res.ok) return {};
+    return Object.fromEntries((await res.json()).map((s) => [s.name.toLowerCase(), s.statusCategory?.key]));
+  } catch {
+    return {};
+  }
+};
+
 // One rebuilt ticket plus everything around it on that date.
-export const buildContext = async (issueKey, asOf, alreadyLoaded) => {
+export const buildContext = async (issueKey, asOf, alreadyLoaded, { forPanel = false } = {}) => {
   const loaded = alreadyLoaded ?? await loadTicket(issueKey);
   const ticket = rebuildAsOf(loaded, asOf);
   if (ticket.error || ticket.note) return { ticket };
-  const linkedKeys = ticket.links.map((l) => l.key);
+  // On an open ticket's latest moment the panel is about the present, so what surrounds it is read as of now,
+  // not as of the ticket's own last edit. The agent's actions never take this path: they stay on the date asked for.
+  const around = forPanel && ticket.isOpenNow ? new Date().toISOString() : asOf;
+  const linkedKeys = [...new Set(ticket.links.map((l) => l.key))];
   const foundKeys = (await findRelatedKeys(ticket, asOf)).filter((k) => !linkedKeys.includes(k));
+  const categories = await statusCategories();
+  ticket.statusCategory = categories[ticket.status?.toLowerCase()];
   const rebuilt = await Promise.all([...linkedKeys, ...foundKeys].map(async (k) => {
     try {
-      return rebuildAsOf(await loadTicket(k), asOf);
+      return rebuildAsOf(await loadTicket(k), around);
     } catch {
       return null;
     }
   }));
   // A found ticket must predate this one (Jira's date search is by day); a linked one is shown whenever the link stood.
-  const related = rebuilt.filter((r) => r && !r.note && !r.error && (linkedKeys.includes(r.issueKey) || new Date(r.created) < new Date(ticket.created)));
-  const pages = await Promise.all(pageIdsIn(ticket).map(async (id) => ({ name: pageNameFromUrl(ticket, id), ...await pageAsOf(id, asOf).catch(() => ({ id, unavailable: `Could not read page ${id}.` })) })));
+  // A link names a ticket by the key it had then. Show it by its key now, once, and drop what can't be opened or no longer exists.
+  const nowKey = new Map(linkedKeys.map((k, i) => [k, rebuilt[i]?.issueKey]));
+  const seen = new Set();
+  ticket.links = ticket.links.map((l) => ({ ...l, key: nowKey.get(l.key) })).filter((l) => l.key && !seen.has(l.key) && seen.add(l.key));
+  const currentLinked = ticket.links.map((l) => l.key);
+  const usable = rebuilt.filter((r) => r && !r.note && !r.error && (currentLinked.includes(r.issueKey) || new Date(r.created) < new Date(ticket.created)));
+  // A moved ticket's old key leads to the same ticket as its new one, so keep one card per ticket.
+  const related = [...new Map(usable.map((r) => [r.issueKey, r])).values()];
+  related.forEach((r) => { r.statusCategory = categories[r.status?.toLowerCase()]; });
+  const pages = await Promise.all(pageIdsIn(ticket).map(async (id) => ({ name: pageNameFromUrl(ticket, id), ...await pageAsOf(id, around).catch(() => ({ id, unavailable: `Could not read page ${id}.` })) })));
   // No moments here: they list later events, and this also goes to the agent.
   return { ticket, related, pages, absent: absentPeople(ticket, related) };
 };
@@ -85,21 +118,25 @@ export const getOpening = async (issueKey, wantedAt) => {
   const loaded = await loadTicket(issueKey);
   const moments = momentsOf(loaded);
   const at = moments.some((m) => m.at === wantedAt) ? wantedAt : moments[moments.length - 1].at;
-  return { moments, at, view: await buildContext(issueKey, at, loaded) };
+  return { moments, at, view: await buildContext(issueKey, at, loaded, { forPanel: true }) };
 };
 
 // The two Rovo actions. Failures go back as text so the agent can say what went wrong.
+const NO_DATE_CHOSEN = "Nothing returned: that date is today's, not a past moment. Call this again with the date from earlier in this chat. If this chat has no date, ask the person for one.";
+
 const guarded = (name, work) => async (input) => {
   console.log(`${name} called: ${input.issueKey} ${input.asOf}`);
   if (Number.isNaN(new Date(input.asOf).getTime())) return { error: 'That date could not be read.' };
   try {
-    return await work(input);
+    const loaded = await loadTicket(input.issueKey);
+    if (defaultedToNow(input.asOf, momentsOf(loaded))) return { error: NO_DATE_CHOSEN };
+    return await work(input, loaded);
   } catch (e) {
     return { error: e.message };
   }
 };
 
-export const getTicketAsOf = guarded('get-ticket-as-of', async ({ issueKey, asOf }) => rebuildAsOf(await loadTicket(issueKey), asOf));
+export const getTicketAsOf = guarded('get-ticket-as-of', async ({ asOf }, loaded) => rebuildAsOf(loaded, asOf));
 
-export const getDecisionContext = guarded('get-decision-context', ({ issueKey, asOf }) => buildContext(issueKey, asOf));
+export const getDecisionContext = guarded('get-decision-context', ({ issueKey, asOf }, loaded) => buildContext(issueKey, asOf, loaded));
 

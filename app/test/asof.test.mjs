@@ -8,7 +8,7 @@ import { join } from 'node:path';
 const dir = mkdtempSync(join(tmpdir(), 'asof-'));
 const file = join(dir, 'asof.mjs');
 writeFileSync(file, readFileSync(new URL('../src/asof.js', import.meta.url)));
-const { rebuildAsOf, docToText, pageNameFromUrl, momentsOf, absentPeople, pageIdsIn, versionAsOf, storageToText } = await import(`file://${file.replace(/\\/g, '/')}`);
+const { defaultedToNow, rebuildAsOf, docToText, pageNameFromUrl, momentsOf, absentPeople, pageIdsIn, versionAsOf, storageToText } = await import(`file://${file.replace(/\\/g, '/')}`);
 
 const doc = (text) => ({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] });
 
@@ -219,4 +219,37 @@ test('a page name comes from its URL', () => {
   const r = { description: 'See https://x.atlassian.net/wiki/spaces/A/pages/123/Dash+loop for it', comments: [] };
   assert.equal(pageNameFromUrl(r, '123'), 'Dash loop');
   assert.equal(pageNameFromUrl(r, '999'), null);
+});
+
+test('a date around now, after the ticket\'s last moment, counts as no date chosen', () => {
+  const now = Date.parse('2026-11-01T04:38:13Z');
+  const moments = [{ at: '2026-05-04T09:00:00Z' }, { at: '2026-08-12T10:00:00Z' }];
+  assert.equal(defaultedToNow('2026-11-01T04:38:13Z', moments, now), true);
+  assert.equal(defaultedToNow('2026-10-31T00:00:00Z', moments, now), true);
+});
+
+test('real past dates and the panel\'s own moments pass, even on a ticket edited a minute ago', () => {
+  const now = Date.parse('2026-11-01T04:38:13Z');
+  const old = [{ at: '2026-05-04T09:00:00Z' }, { at: '2026-08-12T10:00:00Z' }];
+  assert.equal(defaultedToNow('2026-05-14T15:01:00Z', old, now), false);
+  assert.equal(defaultedToNow('2026-09-20T00:00:00Z', old, now), false);
+  const fresh = [{ at: '2026-11-01T04:37:00Z' }];
+  assert.equal(defaultedToNow('2026-11-01T04:37:00Z', fresh, now), false);
+});
+
+test('list items keep a bullet', () => {
+  const list = { type: 'doc', content: [{ type: 'bulletList', content: [{ type: 'listItem', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'One' }] }] }] }] };
+  assert.equal(docToText(list), '• One\n');
+});
+
+test('a link to a ticket that later moved appears only from the day it was added', () => {
+  const moved = {
+    key: 'T-2',
+    fields: { created: '2023-01-01T00:00:00Z', summary: 'S', status: { name: 'Done' }, labels: [], issuelinks: [{ type: { outward: 'clones' }, outwardIssue: { key: 'NEW-14' } }] },
+    histories: [{ created: '2023-03-29T00:00:00Z', items: [{ field: 'Link', to: 'OLD-7', toString: 'This issue clones OLD-7' }] }],
+    comments: [],
+    movedTo: { 'OLD-7': 'NEW-14' },
+  };
+  assert.deepEqual(rebuildAsOf(moved, '2023-02-01T00:00:00Z').links, []);
+  assert.deepEqual(rebuildAsOf(moved, '2023-04-01T00:00:00Z').links, [{ key: 'NEW-14', relation: 'clones' }]);
 });

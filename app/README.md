@@ -16,7 +16,7 @@ See what your team knew when it decided. Knew Then rewinds a Jira ticket, the ti
 2. Under the ticket's title is a row of small icons. Click the one named **View app actions**, then **Knew Then**. The panel opens on the ticket.
 3. If asked, allow access. Knew Then reads as you, so it only shows what you can already open.
 4. Drag the slider, or use **Earlier** and **Later**, to move through the ticket's history.
-5. If Rovo is on, click **Ask what nobody asked**.
+5. If Rovo is on, click **Ask what nobody asked**. On a ticket that's still open, at its latest moment, the button reads **Ask what nobody's asked yet**.
 
 You can also pick the **Ask the Past** agent in Rovo chat and ask about any ticket on any date.
 
