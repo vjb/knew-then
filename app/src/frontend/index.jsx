@@ -108,6 +108,7 @@ const Details = ({ ticket }) => {
       {ticket.links.length > 0 && (
         <Text>{ticket.links.map((l, i) => <React.Fragment key={l.key}>{i > 0 && ' · '}{l.relation} <TicketLink issueKey={l.key} /></React.Fragment>)}</Text>
       )}
+      {ticket.undatedLinks > 0 && <Text>{count(ticket.undatedLinks, 'link')} left out: Jira didn't record the date added.</Text>}
     </Stack>
   );
 };

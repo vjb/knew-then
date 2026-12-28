@@ -47,3 +47,18 @@ test('the agent gets the same words for every page it can\'t read, so a long his
   assert.ok(tooLong.unavailable);
   assert.deepEqual(tooLong, missing);
 });
+
+const relates = (key) => ({ type: { outward: 'relates to', inward: 'relates to' }, outwardIssue: { key } });
+
+test('panel and agent both withhold an undated link; only the panel is told there is one', async () => {
+  const linked = { 'T-1': ticket('Plan', { issuelinks: [relates('T-2')] }), 'T-2': ticket('Outage', { created: '2026-01-05T00:00:00Z' }) };
+  useSite({ tickets: linked });
+  const panel = await past.buildContext('T-1', DATE, undefined, { forPanel: true });
+  assert.deepEqual([panel.ticket.links, panel.related, panel.ticket.undatedLinks], [[], [], 1]);
+  const input = { issueKey: 'T-1', asOf: DATE };
+  const withLink = [await past.getTicketAsOf(input), await past.getDecisionContext(input)];
+  useSite({ tickets: { ...linked, 'T-1': ticket('Plan') } });
+  const without = [await past.getTicketAsOf(input), await past.getDecisionContext(input)];
+  assert.deepEqual(withLink, without);
+  for (const result of withLink) assert.match(result.limits.join(' '), /links/i);
+});

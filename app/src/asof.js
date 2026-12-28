@@ -51,7 +51,7 @@ const withoutRepeats = (histories) => {
 };
 
 // A link's state on a date is set by its last recorded event up to that date.
-// A link with no events at all has unknown timing, so it stays.
+// A link whose start was never recorded could have been added after the date, so it is left out and counted.
 // History names a ticket by the key it had then, so a moved ticket's events are matched through its current key.
 const linksAsOf = (fields, histories, when, movedTo = {}) => {
   const events = new Map();
@@ -66,17 +66,18 @@ const linksAsOf = (fields, histories, when, movedTo = {}) => {
     }
   }
   const links = new Map();
+  let undated = 0;
   for (const l of fields.issuelinks ?? []) {
     const other = l.outwardIssue ?? l.inwardIssue;
-    if (!events.has(other.key)) links.set(other.key, { key: other.key, relation: l.outwardIssue ? l.type.outward : l.type.inward });
+    if (!events.has(other.key)) undated += 1;
   }
   for (const [key, list] of events) {
     const last = list.filter((e) => e.at <= when).pop();
-    // Nothing yet by this date: if the first event is a removal, the link was there before it.
-    const standing = last ?? (list[0].added ? null : { ...list[0], added: true });
-    if (standing?.added) links.set(key, { key, relation: standing.relation });
+    if (last?.added) links.set(key, { key, relation: last.relation });
+    // Nothing yet by this date, and the first event is a removal: the link began at some unrecorded time.
+    if (!last && !list[0].added) undated += 1;
   }
-  return [...links.values()];
+  return { links: [...links.values()], undatedLinks: undated };
 };
 
 // The keys named in a ticket's link history that aren't among its links today: any of them may be a moved ticket's old key.
@@ -123,7 +124,7 @@ export const rebuildAsOf = ({ key, fields, histories, comments, movedTo }, asOf)
     ...state,
     pastTitles,
     isOpenNow,
-    links: linksAsOf(fields, histories, when, movedTo),
+    ...linksAsOf(fields, histories, when, movedTo),
     comments: visible.map((c) => {
       const base = { author: c.author?.displayName ?? 'Unknown', isPerson: c.author?.accountType === 'atlassian', created: c.created };
       // Jira keeps no old comment text, so a later edit means we can't know what it said then.
@@ -139,7 +140,7 @@ export const rebuildAsOf = ({ key, fields, histories, comments, movedTo }, asOf)
 // What the agent receives. The panel may count what came later; the agent gets no sign of it.
 // Jira's timestamps carry a local offset, which the model misreads as UTC, so they go as UTC.
 const utc = (t) => (t ? new Date(t).toISOString() : t);
-const ticketForAgent = ({ laterChangesHidden, laterCommentsHidden, isOpenNow, ...t }) => ({
+const ticketForAgent = ({ laterChangesHidden, laterCommentsHidden, undatedLinks, isOpenNow, ...t }) => ({
   ...t,
   ...(t.created && { created: utc(t.created) }),
   ...(t.comments && { comments: t.comments.map((c) => ({ ...c, created: utc(c.created) })) }),
@@ -148,9 +149,16 @@ const ticketForAgent = ({ laterChangesHidden, laterCommentsHidden, isOpenNow, ..
 const pageForAgent = ({ laterVersionsHidden, incomplete, ...p }) => (p.unavailable
   ? { ...p, unavailable: "This page can't be read as it stood then: the person may not have access to it, it may no longer exist, or its history couldn't be read in full." }
   : p);
-export const forAgent = (result) => (result.ticket
-  ? { ...result, ticket: ticketForAgent(result.ticket), related: result.related?.map(ticketForAgent), pages: result.pages?.map(pageForAgent) }
-  : ticketForAgent(result));
+// The same words with every answer, whatever was left out, so they can't hint that anything was.
+const LIMITS = [
+  "Links are listed only when Jira recorded when they were added, so a link missing here isn't proof there was none.",
+];
+export const forAgent = (result) => ({
+  ...(result.ticket
+    ? { ...result, ticket: ticketForAgent(result.ticket), related: result.related?.map(ticketForAgent), pages: result.pages?.map(pageForAgent) }
+    : ticketForAgent(result)),
+  limits: LIMITS,
+});
 
 // What happened on a ticket and when: the stops on the panel's slider, each with a short label.
 // For the panel only. It lists later events, so it must never go to the agent.
