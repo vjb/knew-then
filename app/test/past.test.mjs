@@ -82,3 +82,24 @@ test('a ticket found by search counts only if its own words matched by the date'
   assert.match(seen.limits.join(' '), /search/i);
   assert.equal('foundBySearch' in seen.related[0], false);
 });
+
+test('a ticket with more than 100 changes and comments is paged to the end', async () => {
+  const histories = Array.from({ length: 250 }, (_, i) => ({
+    id: String(i + 1),
+    created: new Date(Date.UTC(2026, 1, 1, 0, i + 1)).toISOString(),
+    items: [{ field: 'summary', fromString: `Title ${i}`, toString: `Title ${i + 1}` }],
+  }));
+  const comments = Array.from({ length: 125 }, (_, i) => ({
+    created: new Date(Date.UTC(2026, 0, 15, 0, i)).toISOString(),
+    updated: new Date(Date.UTC(2026, 0, 15, 0, i)).toISOString(),
+    author: { displayName: 'Ana', accountType: 'atlassian' },
+    body: doc(`Note ${i}`),
+  }));
+  setSite({ tickets: { 'T-1': ticket('Title 250', {}, { histories, comments }) } });
+  const firstPage = await (await globalThis.fakeForge.default.asUser().requestJira('/rest/api/3/issue/T-1/changelog?startAt=0&maxResults=100')).json();
+  assert.equal(firstPage.values.length, 100);
+  assert.equal(firstPage.total, 250);
+  const rebuilt = await past.getTicketAsOf({ issueKey: 'T-1', asOf: DATE });
+  assert.equal(rebuilt.summary, 'Title 0');
+  assert.equal(rebuilt.comments.length, 125);
+});
