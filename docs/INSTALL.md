@@ -14,4 +14,10 @@ forge install       # choose Jira; run it again for Confluence
 
 Open a ticket with some history, click **View app actions** under its title, and choose **Knew Then**. If Rovo is on, **Ask what nobody asked** opens the agent at the moment you're viewing.
 
-The sample story is in [`app/seed/story.json`](../app/seed/story.json), in the format of Jira's JSON importer. Replace its account IDs with ones from your site first.
+`forge register` matters: the ID in `manifest.yml` belongs to the original app, and you can't deploy to it.
+
+## The sample story
+
+[`app/seed/story.json`](../app/seed/story.json) is in the format of Jira's JSON importer. It has seven invented people, each with a placeholder such as `ACCOUNT-ID-OF-ADA-ISADORA`. Before importing, replace each placeholder with the account ID of a user on your site. The ID is the last part of the address of that person's Jira profile page.
+
+Use seven different accounts if you can. With fewer, the story still reads the same, but the app can't tell who was missing from the conversation. The import hasn't been repeated since the placeholders were added.

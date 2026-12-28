@@ -4,12 +4,9 @@
 import { readFileSync } from 'node:fs';
 import { past, useSite } from './fake-site.mjs';
 
-// The story names people by the demo site's account IDs. These are the names its screenshots show for them.
-const NAMES = {
-  '60ad2d2a06bf0c006a42fa84': 'Alana Grant', '60ad2eb506bf0c006a432a17': 'Mitch Davis', '60ad301a5c7373006939113f': 'Jennifer Evans',
-  '60ad31159e21bd0071e67bfa': 'Ada Isadora', '60ad34a79e21bd0071e6f4db': 'Emma Paris', '60ad37a4ad76ea0070d7fdf8': 'Ryan Lee', '60ad3708411c2200684d57fd': 'Max Taylor',
-};
-const person = (id) => ({ displayName: NAMES[id] ?? 'Unknown', accountType: 'atlassian' });
+// The story has a placeholder where Jira needs each person's account ID, such as ACCOUNT-ID-OF-ADA-ISADORA.
+const nameOf = (id) => id.replace('ACCOUNT-ID-OF-', '').split('-').map((w) => w[0] + w.slice(1).toLowerCase()).join(' ');
+const person = (id) => ({ displayName: nameOf(id), accountType: 'atlassian' });
 const named = (name) => ({ name });
 
 const { issues } = JSON.parse(readFileSync(new URL('../seed/story.json', import.meta.url), 'utf8')).projects[0];
