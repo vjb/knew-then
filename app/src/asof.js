@@ -190,17 +190,19 @@ const peopleOn = (t) => {
   return new Set([...named, ...commenters]);
 };
 
-// People active on earlier related tickets by that date who had no part in this ticket by then.
 // The agent picks the date it asks for, and when a follow-up names none, it can fall back on today.
 // A date from the panel is always a real moment in the ticket. So a date around now, after the ticket's
-// last moment, wasn't chosen from its history. This can't catch any other wrong date.
+// last moment, wasn't chosen from its history, and nor was any date ahead of now. This can't catch any other wrong date.
 const AROUND_NOW_MS = 48 * 60 * 60 * 1000;
+// The panel's prompt rounds a moment up to the whole second.
+const ROUNDING_MS = 1000;
 export const defaultedToNow = (asOf, moments, now = Date.now()) => {
   const at = new Date(asOf).getTime();
   const lastMoment = Math.max(...moments.map((m) => new Date(m.at).getTime()));
-  return at > lastMoment && Math.abs(now - at) < AROUND_NOW_MS;
+  return at >= lastMoment + ROUNDING_MS && at > now - AROUND_NOW_MS;
 };
 
+// People active on earlier related tickets by that date who had no part in this ticket by then.
 export const absentPeople = (ticket, related) => {
   const here = peopleOn(ticket);
   const absent = new Map();

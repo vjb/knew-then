@@ -146,7 +146,7 @@ export const getOpening = async (issueKey, wantedAt) => {
 };
 
 // The two Rovo actions. Failures go back as text so the agent can say what went wrong.
-const NO_DATE_CHOSEN = "Nothing returned: that date is today's, not a past moment. Call this again with the date from earlier in this chat. If this chat has no date, ask the person for one.";
+const NO_DATE_CHOSEN = "Nothing returned: that date is today's or later, not a past moment. Call this again with the date from earlier in this chat. If this chat has no date, ask the person for one.";
 
 const guarded = (name, work) => async (input) => {
   console.log(`${name} called: ${input.issueKey} ${input.asOf}`);

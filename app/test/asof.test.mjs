@@ -247,6 +247,16 @@ test('real past dates and the panel\'s own moments pass, even on a ticket edited
   assert.equal(defaultedToNow('2026-11-01T04:37:00Z', fresh, now), false);
 });
 
+test('the panel\'s prompt rounds a moment up to the second, and that still passes', () => {
+  const now = Date.parse('2026-11-01T04:38:13Z');
+  assert.equal(defaultedToNow('2026-11-01T04:37:01Z', [{ at: '2026-11-01T04:37:00.250Z' }], now), false);
+});
+
+test('a date in the future is refused, however far ahead', () => {
+  const now = Date.parse('2026-11-01T04:38:13Z');
+  assert.equal(defaultedToNow('2027-06-01T00:00:00Z', [{ at: '2026-08-12T10:00:00Z' }], now), true);
+});
+
 test('list items keep a bullet', () => {
   const list = { type: 'doc', content: [{ type: 'bulletList', content: [{ type: 'listItem', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'One' }] }] }] }] };
   assert.equal(docToText(list), '• One\n');
