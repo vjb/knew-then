@@ -28,7 +28,7 @@ npm run lint
 ## Rules that must not be broken
 
 1. Nothing dated after the chosen date may reach a result. If something can't be dated, withhold it; never guess.
-2. The agent gets no sign that anything was withheld. Counts and reasons are for the panel: add any new one to the fields that `forAgent` removes. Notes for the agent must be the same words every time.
+2. The agent gets no sign that anything was withheld, except a comment marked as edited later. Counts and reasons are for the panel: add any new one to the fields that `forAgent` removes. Notes for the agent must be the same words every time.
 3. `momentsOf` lists later events, so its output never goes to the agent.
 4. Read Jira and Confluence with `asUser()`, never `asApp()`, so nobody sees what they couldn't open.
 5. Read lists to the end. If that isn't possible, return no answer rather than one from a partial list.

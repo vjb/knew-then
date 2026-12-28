@@ -48,7 +48,7 @@ flowchart LR
 
 If the app can't tell when something happened, it leaves it out. A comment edited after the date keeps its author and time, but not its words. A link with no recorded start isn't shown.
 
-The panel tells you how much was hidden. The agent isn't told, because "two later comments" is already news from the future.
+The panel tells you how much was hidden. The agent isn't told, because "two later comments" is already news from the future. The one exception is a comment whose words were withheld: the agent is told it was edited later, so that it doesn't guess.
 
 The weak point is the date itself. When you ask a follow-up without naming a date, the model can reach for today's, and today's ticket holds everything. The code catches that mistake and refuses. It can't catch the model choosing some other wrong date.
 
