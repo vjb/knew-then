@@ -14,7 +14,7 @@ Work from the repository root (`app/` holds the Forge package). `app/src/asof.js
 
 ## 2. Wire fetch, rollback, and slider labels
 
-1. **Fetch (`app/src/past.js`):** add the Jira field key to `ISSUE_FIELDS`, fetched strictly via `api.asUser()` (never `api.asApp()`, so caller permissions hold) and reading paginated lists to completion (`LESSONS.md` #5).
+1. **Fetch (`app/src/past.js`):** add the Jira field key to `FIELD_LIST`, fetched strictly via `api.asUser()` (never `api.asApp()`, so caller permissions hold) and reading paginated lists to completion (`LESSONS.md` #5).
 2. **Baseline & rollback (`app/src/asof.js`):**
    - Extract today's value in `current(fields)`.
    - If Jira stores display text in `item.fromString` / `item.toString`, add `<jiraField>: '<stateKey>'` to `FIELDS`. If Jira puts formatted noise in `fromString` (like `duedate`), roll back `item.from || null` explicitly in `rebuildAsOf` and match it in `unchanged(i)` so no-op project-move entries are dropped by `withoutRepeats`.
