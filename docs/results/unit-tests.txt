@@ -1,0 +1,59 @@
+$ date -u; git rev-parse HEAD; node --version; npm test   (in app/)
+Mon Dec 28 04:36:57 UTC 2026
+d93853eaec47f81f950d5919ea93afac890c3fa1
+v24.15.0
+
+> knew-then@1.0.0 test
+> node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test
+
+✔ undoes every later change, in order (4.8991ms)
+✔ walks back through more than one change to a field (0.6906ms)
+✔ nothing dated after the date appears anywhere in the result (0.6577ms)
+✔ a comment edited later is shown as withheld, not with today's words (1.8374ms)
+✔ today matches the ticket as it is (0.4884ms)
+✔ before the ticket existed, and a bad date (0.199ms)
+✔ an old due date comes back as a plain date, as real Jira history stores it (0.2961ms)
+✔ document text (0.2115ms)
+✔ a link is dated by its first event, even when an import later stamps it again (0.761ms)
+✔ a link removed later is back on the earlier date, and gone after (0.6433ms)
+✔ a link with no recorded start is withheld on every date, and counted (0.4454ms)
+✔ moments are labelled and in order, and imported history names nobody (20.8651ms)
+✔ a link recorded twice makes one stop, at its first date (0.3762ms)
+✔ absent people: on earlier related tickets by then, not on this one (0.7655ms)
+✔ a page counts only if cited in text standing on that date (0.6495ms)
+✔ the page version standing on a date (0.8904ms)
+✔ page text (0.4272ms)
+✔ a later ticket never makes someone absent (0.2496ms)
+✔ past titles keep a renamed ticket searchable, without revealing a later title (0.4352ms)
+✔ open-now is only ever true with nothing hidden (0.6302ms)
+✔ a repeated link is not counted as hidden at the latest stop (0.3616ms)
+✔ changes the slider ignores are not hidden, and do not close an open ticket (0.3378ms)
+✔ a page name comes from its URL (0.386ms)
+✔ a date around now, after the ticket's last moment, counts as no date chosen (0.3792ms)
+✔ real past dates and the panel's own moments pass, even on a ticket edited a minute ago (0.3343ms)
+✔ the panel's prompt rounds a moment up to the second, and that still passes (0.172ms)
+✔ a date in the future is refused, however far ahead (0.2445ms)
+✔ list items keep a bullet (0.1896ms)
+✔ the agent gets no sign of what came later, and its times are UTC (0.7375ms)
+✔ a link to a ticket that later moved appears only from the day it was added (0.4235ms)
+get-decision-context called: T-1 2026-02-01T00:00:00Z
+get-decision-context called: T-1 2026-02-01T00:00:00Z
+get-ticket-as-of called: T-1 2026-02-01T00:00:00Z
+get-decision-context called: T-1 2026-02-01T00:00:00Z
+get-ticket-as-of called: T-1 2026-02-01T00:00:00Z
+get-decision-context called: T-1 2026-02-01T00:00:00Z
+get-decision-context called: T-1 2026-02-01T00:00:00Z
+✔ a page with more than 250 versions is read to the end (17.578ms)
+✔ a history too long to read in full gives no version at all (50.7985ms)
+✔ a failure part way through the versions gives no version at all (3.2285ms)
+✔ the agent gets the same words for every page it can't read, so a long history is no hint (15.9687ms)
+✔ panel and agent both withhold an undated link; only the panel is told there is one (2.5071ms)
+✔ a ticket found by search counts only if its own words matched by the date (3.5797ms)
+ℹ tests 36
+ℹ suites 0
+ℹ pass 36
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 266.2735
