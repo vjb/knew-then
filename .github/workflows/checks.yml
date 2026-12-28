@@ -1,0 +1,34 @@
+name: Checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      # The tests need nothing installed, so they run first and prove it.
+      - run: npm test
+      - run: npm ci --ignore-scripts
+      - run: npm run lint
+  agent-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      # Syntax only: these scripts need a live site and a signed-in session.
+      - run: python3 -m py_compile agent-test/*.py
