@@ -10,7 +10,7 @@ After something goes wrong, the old decision looks careless, because Jira shows 
 
 It also names people who had worked on earlier related tickets but had no part in this one. If the ticket is still open, the panel reads "Before you decide", while there is still time to ask them.
 
-You can also ask **Ask the Past**, an agent in Atlassian's Rovo chat, what should have been asked on that day.
+You can also ask **Ask the Past**, an agent in Atlassian's Rovo chat (Jira's built-in AI assistant), what should have been asked on that day.
 
 ## Try it
 
@@ -22,7 +22,7 @@ cd knew-then/app
 npm run demo
 ```
 
-It takes a few seconds. You see what the agent would be given about one invented decision, first on May 9, then on the day it was approved, then after the outage. Last, it asks for today's date and is refused. The app's own code does the work, with a stand-in for Jira.
+It takes a few seconds. You see what the agent would be given about one invented decision, first on May 9, then on the day it was approved, then after the outage (each call logs a short `get-decision-context called` trace line from the handler). Last, it asks for today's date and is refused. The app's own code does the work, with a stand-in for Jira.
 
 To see the panel itself, [install it on a Jira site](docs/INSTALL.md).
 
@@ -59,10 +59,10 @@ The app is real and has run in Jira, as the screenshot shows. The story is inven
 ## Tests
 
 ```sh
-npm test
+cd app && npm test
 ```
 
-Run it in `app/`. It rebuilds invented tickets at different dates and checks that nothing later gets through. Testing the agent needs a live site: two scripts in [`agent-test/`](agent-test/) ask it questions there, and a person reads the answers.
+It rebuilds invented tickets at different dates and checks that nothing later gets through. Testing the agent needs a live site: two scripts in [`agent-test/`](agent-test/) ask it questions there, and a person reads the answers.
 
 ## Limits
 
@@ -75,9 +75,7 @@ Run it in `app/`. It rebuilds invented tickets at different dates and checks tha
 
 ## More
 
-- [docs/PROOF.md](docs/PROOF.md): the evidence behind this page, and how to check it
-- [LESSONS.md](LESSONS.md): what went wrong and what changed
-- [AGENTS.md](AGENTS.md): the rules for changing the code
+[Proof for the claims here](docs/PROOF.md) · [Lessons learned](LESSONS.md) · [Guide for coding agents](AGENTS.md)
 
 ## Credits and licence
 
