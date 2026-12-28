@@ -81,6 +81,7 @@ const preview = (text) => `${text.slice(0, PAGE_PREVIEW).replace(/\s+\S*$/, '')}
 
 const Page = ({ page }) => {
   const [whole, setWhole] = useState(false);
+  if (page.incomplete) return <Text>The cited page {page.name ? `"${page.name}"` : ''} has too many versions to read in full, so its text on that date isn't known.</Text>;
   if (page.unavailable) return <Text>The cited page {page.name ? `"${page.name}"` : ''} can't be shown: you may not have access to it, or it may no longer exist.</Text>;
   if (page.note) return <Text>The cited page {page.name ? `"${page.name}"` : ''} did not exist yet on that date.</Text>;
   return (

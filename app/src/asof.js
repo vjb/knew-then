@@ -144,8 +144,9 @@ const ticketForAgent = ({ laterChangesHidden, laterCommentsHidden, isOpenNow, ..
   ...(t.created && { created: utc(t.created) }),
   ...(t.comments && { comments: t.comments.map((c) => ({ ...c, created: utc(c.created) })) }),
 });
-const pageForAgent = ({ laterVersionsHidden, ...p }) => (p.unavailable
-  ? { ...p, unavailable: "This page can't be read: the person may not have access to it, or it may no longer exist." }
+// One wording for every page that can't be read: naming the reason could tell it about versions made later.
+const pageForAgent = ({ laterVersionsHidden, incomplete, ...p }) => (p.unavailable
+  ? { ...p, unavailable: "This page can't be read as it stood then: the person may not have access to it, it may no longer exist, or its history couldn't be read in full." }
   : p);
 export const forAgent = (result) => (result.ticket
   ? { ...result, ticket: ticketForAgent(result.ticket), related: result.related?.map(ticketForAgent), pages: result.pages?.map(pageForAgent) }

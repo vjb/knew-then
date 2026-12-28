@@ -55,11 +55,31 @@ const findRelatedKeys = async (ticket, asOf) => {
   return (await res.json()).issues.map((i) => i.key);
 };
 
+// Every version of a page, or none: a partial list could name the wrong version as the one standing on a date.
+// Confluence gives at most 250 at a time and names the next batch by a cursor. Forge stops slow functions, so there is a limit.
+const MAX_VERSION_BATCHES = 20;
+const readVersions = async (id) => {
+  const versions = [];
+  let cursor = null;
+  for (let batch = 0; batch < MAX_VERSION_BATCHES; batch += 1) {
+    const res = await api.asUser().requestConfluence(cursor
+      ? route`/wiki/api/v2/pages/${id}/versions?limit=250&cursor=${cursor}`
+      : route`/wiki/api/v2/pages/${id}/versions?limit=250`);
+    if (!res.ok) return { unavailable: `Could not read page ${id} (${res.status}).` };
+    const { results, _links: links } = await res.json();
+    versions.push(...results);
+    if (!links?.next) return { versions };
+    cursor = new URL(links.next, 'https://confluence.invalid').searchParams.get('cursor');
+    if (!cursor) break;
+  }
+  return { unavailable: `Page ${id} has too many versions to read in full.`, incomplete: true };
+};
+
 // A Confluence page as it stood on the date. Works only when the app is also installed in Confluence.
 const pageAsOf = async (id, asOf) => {
-  const res = await api.asUser().requestConfluence(route`/wiki/api/v2/pages/${id}/versions?limit=250`);
-  if (!res.ok) return { id, unavailable: `Could not read page ${id} (${res.status}).` };
-  const { version, laterVersionsHidden } = versionAsOf((await res.json()).results, asOf);
+  const { versions, ...problem } = await readVersions(id);
+  if (!versions) return { id, ...problem };
+  const { version, laterVersionsHidden } = versionAsOf(versions, asOf);
   if (version === null) return { id, note: 'This page did not exist yet on that date.' };
   const page = await api.asUser().requestConfluence(route`/wiki/api/v2/pages/${id}?version=${version}&body-format=storage`);
   if (!page.ok) return { id, unavailable: `Could not read page ${id} (${page.status}).` };
