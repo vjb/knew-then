@@ -75,7 +75,7 @@ It rebuilds invented tickets at different dates and checks that nothing later ge
 
 ## More
 
-[Proof for the claims here](docs/PROOF.md) · [Lessons learned](LESSONS.md) · [Guide for coding agents](AGENTS.md)
+[Proof for the claims here](docs/PROOF.md) · [Lessons learned](LESSONS.md) · [Guide for coding agents](AGENTS.md) · [Agent skill](.claude/skills/add-past-field/SKILL.md)
 
 ## Credits and licence
 

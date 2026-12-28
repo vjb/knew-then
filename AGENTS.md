@@ -13,6 +13,7 @@ A Forge app for Jira Cloud. It rebuilds a ticket as of a past date for a panel a
 | `app/manifest.yml` | Forge modules, permissions and the agent's prompt |
 | `app/test/` | Unit tests; `app/testing/fake-site.mjs` stands in for Jira and Confluence |
 | `agent-test/` | Scripts that question the live agent |
+| `.claude/skills/add-past-field/SKILL.md` | Procedure for adding a ticket field to the past view without leaking later state |
 
 ## Commands
 
@@ -38,7 +39,7 @@ npm run lint
 ## Making a change
 
 1. Write a test that fails first. Use `asof.test.mjs` for rebuild rules and `past.test.mjs` for anything fetched.
-2. For a new field in a result, test both `buildContext` (panel) and `getDecisionContext` (agent).
+2. For a new field in a result, follow [`.claude/skills/add-past-field/SKILL.md`](.claude/skills/add-past-field/SKILL.md) and test both `buildContext` (panel) and `getDecisionContext` (agent).
 3. In the panel, use only components from `@forge/react`. HTML tags don't render in UI Kit.
 4. A change to the prompt, or to what the actions return, isn't covered by the unit tests. Say that the live agent tests need rerunning.
 5. Deploying changes a live site. Don't run `forge deploy` or `forge install` unless asked.
