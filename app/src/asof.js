@@ -38,15 +38,21 @@ const inOrder = (histories) => [...histories].sort((a, b) => (
 
 // An import can record a link that was already there. That isn't an event, so history entries made only of
 // such repeats get no slider stop and don't count as hidden.
-const withoutRepeats = (histories) => {
+const withoutRepeats = (histories, movedTo = {}) => {
   const linked = new Set();
   return inOrder(histories)
     .map((h) => ({
       ...h,
       items: h.items.filter((i) => {
-        if (i.field !== 'Link' || !i.to) return true;
-        if (linked.has(i.to)) return false;
-        linked.add(i.to);
+        if (i.field !== 'Link') return true;
+        const key = movedTo[i.to ?? i.from] ?? (i.to ?? i.from);
+        if (!key) return true;
+        if (!i.to) {
+          linked.delete(key);
+          return true;
+        }
+        if (linked.has(key)) return false;
+        linked.add(key);
         return true;
       }),
     }))
@@ -96,7 +102,7 @@ export const rebuildAsOf = ({ key, fields, histories, comments, movedTo }, asOf)
   if (new Date(fields.created) > when) return { issueKey: key, asOf, note: 'This ticket did not exist yet on that date.' };
 
   const state = current(fields);
-  const later = withoutRepeats(histories)
+  const later = withoutRepeats(histories, movedTo)
     .filter((h) => new Date(h.created) > when)
     .reverse();
   const laterShown = later.filter((h) => h.items.some((i) => FIELD_WORDS[i.field]));
@@ -168,7 +174,7 @@ export const forAgent = (result) => ({
 // For the panel only. It lists later events, so it must never go to the agent.
 const FIELD_WORDS = { summary: 'title', description: 'description', status: 'status', assignee: 'assignee', reporter: 'reporter', priority: 'priority', Link: 'links', labels: 'labels', duedate: 'due date' };
 
-export const momentsOf = ({ fields, histories, comments }) => {
+export const momentsOf = ({ fields, histories, comments, movedTo }) => {
   const stops = new Map();
   const add = (at, label) => {
     const key = new Date(at).toISOString();
@@ -176,7 +182,7 @@ export const momentsOf = ({ fields, histories, comments }) => {
   };
   add(fields.created, 'Ticket created');
   for (const c of comments) add(c.created, `${c.author?.displayName ?? 'Someone'} commented`);
-  for (const h of withoutRepeats(histories)) {
+  for (const h of withoutRepeats(histories, movedTo)) {
     const words = [...new Set(h.items.map((i) => FIELD_WORDS[i.field]).filter(Boolean))];
     if (words.length === 0) continue;
     // Imported history has no real author, so name a person only when there is one.

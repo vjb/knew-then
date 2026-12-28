@@ -320,3 +320,37 @@ test('two changes at the same timestamp undo in reverse id order, whichever orde
     assert.deepEqual(rebuildAsOf(base, '2026-03-01T00:00:00Z').links, []);
   }
 });
+
+test('a link removed and later re-added gets its own slider stop and hides later state on an open ticket, even across a project move', () => {
+  const relinked = {
+    key: 'T-10',
+    fields: {
+      created: '2026-01-01T00:00:00Z',
+      summary: 'Open decision',
+      status: { name: 'In Progress', statusCategory: { key: 'indeterminate' } },
+      labels: [],
+      issuelinks: [{ type: { outward: 'relates to' }, outwardIssue: { key: 'NEW-14' } }],
+    },
+    histories: [
+      { created: '2026-01-15T00:00:00Z', items: [{ field: 'Link', to: 'OLD-7', toString: 'This work item relates to OLD-7' }] },
+      { created: '2026-02-01T00:00:00Z', items: [{ field: 'Link', from: 'OLD-7', fromString: 'This work item relates to OLD-7' }] },
+      { created: '2026-04-01T00:00:00Z', items: [{ field: 'Link', to: 'NEW-14', toString: 'This work item relates to NEW-14' }] },
+    ],
+    comments: [],
+    movedTo: { 'OLD-7': 'NEW-14' },
+  };
+  assert.ok(momentsOf(relinked).some((m) => m.at.startsWith('2026-04-01')));
+  const march = rebuildAsOf(relinked, '2026-03-15T00:00:00Z');
+  assert.equal(march.laterChangesHidden, 1);
+  assert.equal(march.isOpenNow, false);
+
+  const importedMoveRepeat = {
+    ...relinked,
+    histories: [
+      { created: '2026-01-15T00:00:00Z', items: [{ field: 'Link', to: 'OLD-7', toString: 'This work item relates to OLD-7' }] },
+      { created: '2026-10-31T00:00:00Z', items: [{ field: 'Link', to: 'NEW-14', toString: 'This work item relates to NEW-14' }] },
+    ],
+  };
+  assert.ok(!momentsOf(importedMoveRepeat).some((m) => m.at.startsWith('2026-10-31')));
+  assert.equal(rebuildAsOf(importedMoveRepeat, '2026-02-01T00:00:00Z').laterChangesHidden, 0);
+});
