@@ -118,10 +118,10 @@ export const rebuildAsOf = ({ key, fields, histories, comments, movedTo }, asOf)
     }
   }
 
-  const titlesByThen = [fields.summary, ...histories.flatMap((h) => h.items.filter((i) => i.field === 'summary').flatMap((i) => [i.fromString, i.toString]))];
-  const undone = new Set(later.flatMap((h) => h.items.filter((i) => i.field === 'summary').map((i) => i.toString)));
-  const pastTitles = [...new Set(titlesByThen.filter((t) => t && !undone.has(t)))];
-  if (!pastTitles.includes(state.summary)) pastTitles.push(state.summary);
+  const earlierTitles = histories
+    .filter((h) => new Date(h.created) <= when)
+    .flatMap((h) => h.items.filter((i) => i.field === 'summary').flatMap((i) => [i.fromString, i.toString]));
+  const pastTitles = [...new Set([...earlierTitles, state.summary].filter(Boolean))];
 
   const visible = comments.filter((c) => new Date(c.created) <= when);
   // Only true of an open ticket with nothing hidden, so it can't reveal anything later.

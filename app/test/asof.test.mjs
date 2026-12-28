@@ -354,3 +354,21 @@ test('a link removed and later re-added gets its own slider stop and hides later
   assert.ok(!momentsOf(importedMoveRepeat).some((m) => m.at.startsWith('2026-10-31')));
   assert.equal(rebuildAsOf(importedMoveRepeat, '2026-02-01T00:00:00Z').laterChangesHidden, 0);
 });
+
+test('pastTitles keeps a title used earlier even when a later rename reuses it', () => {
+  const bounced = {
+    ...ticket,
+    fields: { ...ticket.fields, summary: 'Try Beta' },
+    histories: [
+      { created: '2026-01-05T00:00:00Z', items: [{ field: 'summary', fromString: 'Use Alpha', toString: 'Try Beta' }] },
+      { created: '2026-01-10T00:00:00Z', items: [{ field: 'summary', fromString: 'Try Beta', toString: 'Use Alpha' }] },
+      { created: '2026-03-01T00:00:00Z', items: [{ field: 'summary', fromString: 'Use Alpha', toString: 'Later Gamma' }] },
+      { created: '2026-03-05T00:00:00Z', items: [{ field: 'summary', fromString: 'Later Gamma', toString: 'Try Beta' }] },
+    ],
+    comments: [],
+  };
+  const r = rebuildAsOf(bounced, '2026-02-01T00:00:00Z');
+  assert.equal(r.summary, 'Use Alpha');
+  assert.ok(r.pastTitles.includes('Try Beta'));
+  assert.ok(!r.pastTitles.includes('Later Gamma'));
+});
