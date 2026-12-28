@@ -1,10 +1,10 @@
 {
-  "name": "jira-issue-panel-ui-kit",
-  "version": "1.1.52-next.14",
-  "main": "index.js",
+  "name": "knew-then",
+  "version": "1.0.0",
   "license": "MIT",
   "private": true,
   "scripts": {
+    "test": "node --test",
     "lint": "eslint src/**/*"
   },
   "devDependencies": {
@@ -17,5 +17,8 @@
     "@forge/react": "12.4.0-next.3",
     "@forge/resolver": "2.0.2-next.0",
     "react": "^18.2.0"
+  },
+  "engines": {
+    "node": ">=22.15"
   }
 }
