@@ -2,7 +2,7 @@
 // Everything is read as the person asking, so nobody sees a ticket or page they couldn't open anyway.
 // The agent and the panel only ever receive these results, which is what locks them to the past.
 import api, { route } from '@forge/api';
-import { rebuildAsOf, linkKeysToCheck, momentsOf, defaultedToNow, absentPeople, pageIdsIn, pageNameFromUrl, versionAsOf, storageToText } from './asof';
+import { rebuildAsOf, forAgent, linkKeysToCheck, momentsOf, defaultedToNow, absentPeople, pageIdsIn, pageNameFromUrl, versionAsOf, storageToText } from './asof';
 
 const FIELD_LIST = 'summary,description,status,assignee,reporter,priority,labels,duedate,issuelinks,created';
 const STOP_WORDS = new Set(['with', 'from', 'that', 'this', 'should', 'choice', 'decide', 'decision', 'about', 'what', 'which', 'into']);
@@ -136,7 +136,7 @@ const guarded = (name, work) => async (input) => {
   }
 };
 
-export const getTicketAsOf = guarded('get-ticket-as-of', async ({ asOf }, loaded) => rebuildAsOf(loaded, asOf));
+export const getTicketAsOf = guarded('get-ticket-as-of', async ({ asOf }, loaded) => forAgent(rebuildAsOf(loaded, asOf)));
 
-export const getDecisionContext = guarded('get-decision-context', ({ issueKey, asOf }, loaded) => buildContext(issueKey, asOf, loaded));
+export const getDecisionContext = guarded('get-decision-context', async ({ issueKey, asOf }, loaded) => forAgent(await buildContext(issueKey, asOf, loaded)));
 
