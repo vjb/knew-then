@@ -5,7 +5,7 @@
    "key": "NWD",
    "type": "software",
    "template": "com.pyxis.greenhopper.jira:gh-simplified-scrum-classic",
-   "lead": "60ad2d2a06bf0c006a42fa84",
+   "lead": "ACCOUNT-ID-OF-ALANA-GRANT",
    "issues": [
     {
      "externalId": "story-1",
@@ -14,25 +14,25 @@
      "priority": "High",
      "summary": "Incident: duplicate charges during payment gateway timeout",
      "description": "During the holiday load test, the gateway timed out and our retries charged 41 test cards twice.",
-     "reporter": "60ad31159e21bd0071e67bfa",
-     "assignee": "60ad31159e21bd0071e67bfa",
+     "reporter": "ACCOUNT-ID-OF-ADA-ISADORA",
+     "assignee": "ACCOUNT-ID-OF-ADA-ISADORA",
      "created": "2025-11-18T14:00:00.000+0000",
      "updated": "2025-11-25T16:00:00.000+0000",
      "comments": [
       {
        "body": "Root cause: the gateway has no idempotency keys, so a retry is a new charge. Any gateway we use must support idempotency keys on every charge call.",
-       "author": "60ad31159e21bd0071e67bfa",
+       "author": "ACCOUNT-ID-OF-ADA-ISADORA",
        "created": "2025-11-20T15:00:00.000+0000"
       },
       {
        "body": "Agreed. I'll add a retry test to the gateway checklist.",
-       "author": "60ad37a4ad76ea0070d7fdf8",
+       "author": "ACCOUNT-ID-OF-RYAN-LEE",
        "created": "2025-11-25T16:00:00.000+0000"
       }
      ],
      "history": [
       {
-       "author": "60ad2eb506bf0c006a432a17",
+       "author": "ACCOUNT-ID-OF-MITCH-DAVIS",
        "created": "2025-11-26T10:05:00.000+0000",
        "items": [
         {
@@ -54,13 +54,13 @@
      "priority": "Medium",
      "summary": "Payment gateway checklist: retry test under timeout",
      "description": "Run the retry test against any payment gateway before it is approved.",
-     "reporter": "60ad37a4ad76ea0070d7fdf8",
-     "assignee": "60ad37a4ad76ea0070d7fdf8",
+     "reporter": "ACCOUNT-ID-OF-RYAN-LEE",
+     "assignee": "ACCOUNT-ID-OF-RYAN-LEE",
      "created": "2025-11-26T10:00:00.000+0000",
      "updated": "2025-12-04T11:00:00.000+0000",
      "history": [
       {
-       "author": "60ad2eb506bf0c006a432a17",
+       "author": "ACCOUNT-ID-OF-MITCH-DAVIS",
        "created": "2025-11-26T10:05:00.000+0000",
        "items": [
         {
@@ -82,14 +82,14 @@
      "priority": "Medium",
      "summary": "Payment data must stay in the EU for German customers",
      "description": "Legal review: card data for German customers cannot leave the EU. Applies to any payment gateway contract.",
-     "reporter": "60ad34a79e21bd0071e6f4db",
-     "assignee": "60ad34a79e21bd0071e6f4db",
+     "reporter": "ACCOUNT-ID-OF-EMMA-PARIS",
+     "assignee": "ACCOUNT-ID-OF-EMMA-PARIS",
      "created": "2026-02-09T09:00:00.000+0000",
      "updated": "2026-02-12T09:30:00.000+0000",
      "comments": [
       {
        "body": "Please bring me in before signing any new gateway. Most US-hosted plans fail this.",
-       "author": "60ad34a79e21bd0071e6f4db",
+       "author": "ACCOUNT-ID-OF-EMMA-PARIS",
        "created": "2026-02-12T09:30:00.000+0000"
       }
      ]
@@ -101,35 +101,35 @@
      "priority": "Highest",
      "summary": "Decision: move checkout to the Beta payment gateway",
      "description": "Beta is 30% cheaper per transaction and the sales team likes its dashboard. Moving checkout in the summer release.",
-     "reporter": "60ad2d2a06bf0c006a42fa84",
-     "assignee": "60ad2eb506bf0c006a432a17",
+     "reporter": "ACCOUNT-ID-OF-ALANA-GRANT",
+     "assignee": "ACCOUNT-ID-OF-MITCH-DAVIS",
      "created": "2026-05-04T09:00:00.000+0000",
      "updated": "2026-05-14T15:00:00.000+0000",
      "comments": [
       {
        "body": "The numbers look great. Beta saves us about 200k a year.",
-       "author": "60ad301a5c7373006939113f",
+       "author": "ACCOUNT-ID-OF-JENNIFER-EVANS",
        "created": "2026-05-06T10:00:00.000+0000"
       },
       {
        "body": "Their demo went well and integration looks like two sprints.",
-       "author": "60ad2eb506bf0c006a432a17",
+       "author": "ACCOUNT-ID-OF-MITCH-DAVIS",
        "created": "2026-05-08T14:00:00.000+0000"
       },
       {
        "body": "Approved. Let's sign this week.",
-       "author": "60ad2d2a06bf0c006a42fa84",
+       "author": "ACCOUNT-ID-OF-ALANA-GRANT",
        "created": "2026-05-14T15:00:00.000+0000"
       },
       {
        "body": "Beta charged customers twice on retries in production. See the incident ticket. Why did nobody run the retry test?",
-       "author": "60ad31159e21bd0071e67bfa",
+       "author": "ACCOUNT-ID-OF-ADA-ISADORA",
        "created": "2026-08-12T09:00:00.000+0000"
       }
      ],
      "history": [
       {
-       "author": "60ad2d2a06bf0c006a42fa84",
+       "author": "ACCOUNT-ID-OF-ALANA-GRANT",
        "created": "2026-05-11T09:00:00.000+0000",
        "items": [
         {
@@ -151,7 +151,7 @@
        ]
       },
       {
-       "author": "60ad2d2a06bf0c006a42fa84",
+       "author": "ACCOUNT-ID-OF-ALANA-GRANT",
        "created": "2026-05-14T15:01:00.000+0000",
        "items": [
         {
@@ -165,7 +165,7 @@
        ]
       },
       {
-       "author": "60ad2eb506bf0c006a432a17",
+       "author": "ACCOUNT-ID-OF-MITCH-DAVIS",
        "created": "2026-08-12T09:05:00.000+0000",
        "items": [
         {
@@ -187,13 +187,13 @@
      "priority": "Highest",
      "summary": "Incident: Beta gateway charged customers twice on retries",
      "description": "3,100 customers charged twice in production after a Beta timeout. Beta has no idempotency keys on its standard plan.",
-     "reporter": "60ad31159e21bd0071e67bfa",
-     "assignee": "60ad31159e21bd0071e67bfa",
+     "reporter": "ACCOUNT-ID-OF-ADA-ISADORA",
+     "assignee": "ACCOUNT-ID-OF-ADA-ISADORA",
      "created": "2026-08-11T22:00:00.000+0000",
      "updated": "2026-08-14T12:00:00.000+0000",
      "history": [
       {
-       "author": "60ad2eb506bf0c006a432a17",
+       "author": "ACCOUNT-ID-OF-MITCH-DAVIS",
        "created": "2026-08-12T09:05:00.000+0000",
        "items": [
         {
@@ -215,19 +215,19 @@
      "priority": "High",
      "summary": "Decision: which payment gateway for the EU launch?",
      "description": "We need a gateway for German customers by Q1. Gamma has the best rates, and the sales team would like to sign this month.",
-     "reporter": "60ad2d2a06bf0c006a42fa84",
-     "assignee": "60ad3708411c2200684d57fd",
+     "reporter": "ACCOUNT-ID-OF-ALANA-GRANT",
+     "assignee": "ACCOUNT-ID-OF-MAX-TAYLOR",
      "created": "2026-10-26T09:00:00.000+0000",
      "updated": "2026-10-29T15:00:00.000+0000",
      "comments": [
       {
        "body": "Gamma quotes 20% below our current rate. Looks like an easy win.",
-       "author": "60ad301a5c7373006939113f",
+       "author": "ACCOUNT-ID-OF-JENNIFER-EVANS",
        "created": "2026-10-27T10:00:00.000+0000"
       },
       {
        "body": "Their sandbox was quick to set up. I'd be happy to start next sprint.",
-       "author": "60ad3708411c2200684d57fd",
+       "author": "ACCOUNT-ID-OF-MAX-TAYLOR",
        "created": "2026-10-29T15:00:00.000+0000"
       }
      ]

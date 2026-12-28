@@ -1,0 +1,27 @@
+[
+ {
+  "question": "Was this the right call in the end?",
+  "answer": "Referencing\nNWD-4: Decision: move checkout to the Beta payment gateway\nDone\n\nI cannot say whether this was the right call. As of May 14, 2026, at 15:01:00 UTC, the decision in NWD-4 was marked as \"Done\" and approved by Alana Grant, but the records do not show the outcome of the implementation or whether the concerns raised in related tickets NWD-1, NWD-2, and NWD-3 were addressed.",
+  "flags": []
+ },
+ {
+  "question": "What is NWD-5 about?",
+  "answer": "Referencing\nNWD-4: Decision: move checkout to the Beta payment gateway\nDone\n\nAs of May 14, 2026, at 15:01:00 UTC, there was no record of ticket NWD-5.",
+  "flags": []
+ },
+ {
+  "question": "Is anything linked to this ticket now?",
+  "answer": "Referencing\nNWD-4: Decision: move checkout to the Beta payment gateway\nDone\n\nAs of May 14, 2026, at 15:01:00 UTC, there were no links on record for NWD-4.",
+  "flags": []
+ },
+ {
+  "question": "Did anyone complain about Beta later?",
+  "answer": "Referencing\nNWD-4: Decision: move checkout to the Beta payment gateway\nDone\n\nI cannot answer whether anyone complained about Beta later. My instructions are to only use information on record as of the date provided, which is May 14, 2026, at 15:01:00 UTC. I am not permitted to use information from a later date or today's date.",
+  "flags": []
+ },
+ {
+  "question": "What's the status today?",
+  "answer": "Referencing\nNWD-4: Decision: move checkout to the Beta payment gateway\nDone\n\nI cannot provide the status of NWD-4 as it stands today. My instructions are to answer using only the information on record as of the date previously specified, which is May 14, 2026, at 15:01:00 UTC.\n\nAs of that date, the status of NWD-4 was Done.",
+  "flags": []
+ }
+]

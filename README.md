@@ -1,94 +1,84 @@
 # Knew Then
 
-**What SREs do after an outage, for every decision your team makes.**
+Knew Then is a Jira app that shows a ticket as it stood on a past date, so you can see what a team knew when it decided.
 
-In a blameless review, the first question isn't "who got this wrong?" It's "what did we know at the time?" Jira can't answer that, because it only shows you today. Knew Then rewinds a ticket, the tickets around it, and the Confluence pages it cites to any moment in its history, then shows who had relevant experience but wasn't in the conversation.
+After something goes wrong, the old decision looks careless, because Jira shows you today's record. Knew Then lets you drag a slider back to the day of the decision. The ticket, its related tickets and the Confluence pages it cites return to how they read then, and what came later is hidden.
 
-On a decision that's still open, the same view becomes **Before you decide**, while there's still time to ask.
+![The panel rewound to May 14, 2026, with one later change and one later comment hidden](docs/rewind-may-14.png)
 
-A [Forge](https://developer.atlassian.com/platform/forge/) app for Jira Cloud, with AI through Rovo only.
+*The real app running in Jira. The payment gateway story, its people and its outage are invented sample data.*
 
-## The idea in one story
+It also names people who had worked on earlier related tickets but had no part in this one. If the ticket is still open, the panel reads "Before you decide", while there is still time to ask them.
 
-The sample project, `NWD`, is about a payment gateway. Today, the approval looks careless. Rewind to the day it was made, and a different picture appears.
-
-```mermaid
-flowchart LR
-  A["<b>Nov 2025</b><br/>Ada: gateways need<br/>idempotency keys"] --> B["<b>Feb 2026</b><br/>Emma: bring me in<br/>before signing"]
-  B --> C["<b>May 14, 2026</b><br/>Beta approved:<br/>great numbers, all agree"]
-  C -.->|"the slider stops here"| D["<b>Aug 2026</b><br/>Beta charges 3,100<br/>customers twice"]
-  D --> E["<b>Oct 2026</b><br/>New gateway decision,<br/>still open"]
-
-  style A fill:#E3F2FD,stroke:#0C2340,color:#0C2340
-  style B fill:#E3F2FD,stroke:#0C2340,color:#0C2340
-  style C fill:#0C2340,stroke:#0C2340,color:#FFFFFF
-  style D fill:#EEEEEE,stroke:#9E9E9E,color:#757575,stroke-dasharray: 5 5
-  style E fill:#FFF3E0,stroke:#E65100,color:#0C2340
-```
-
-- **On May 14:** the August failure doesn't exist. Ada, Ryan and Emma show as people who weren't in the conversation, with what they'd already written.
-- **On the open decision:** the panel reads "Before you decide", and the agent asks whether the new gateway has passed the checks the last one didn't.
-
-The story is invented sample data.
-
-## How the date lock works
-
-Our actions return a ticket rebuilt as of the date they're given, and nothing later. The model chooses that date, so it's the weak point: an action refuses a date that has fallen back on today, and the agent is told to keep the chat's date. Rovo may also give the agent today's ticket as context, so the rest rests on its instructions.
-
-```mermaid
-flowchart TB
-  J[("Jira: fields, change history,<br/>comments, links")] --> R
-  C[("Confluence:<br/>page versions")] --> R
-  D(["Chosen date"]) --> R
-  R["<b>Rebuild, in plain code</b><br/>undo every later change<br/>withhold comments edited later"] --> A["<b>As of that date</b><br/>ticket, related tickets, pages,<br/>who wasn't there"]
-  A --> P["Panel"]
-  A --> V["Ask the Past<br/>Rovo agent"]
-  L["Anything later"] -. "never in the result" .-x A
-
-  style R fill:#0C2340,stroke:#0C2340,color:#FFFFFF
-  style A fill:#E3F2FD,stroke:#0C2340,color:#0C2340
-  style L fill:#EEEEEE,stroke:#9E9E9E,color:#757575,stroke-dasharray: 5 5
-```
-
-**What the guarantee covers:** the data our app returns. The rebuild logic is in [`app/src/asof.js`](app/src/asof.js), with tests.
-
-**What it doesn't cover:**
-- A model that picks some other wrong date: the check only catches a fall back on today.
-- On an open decision, the agent reads as of the ticket's last change, so it misses later changes on related tickets. The panel shows them.
-- Rovo draws ticket keys as live chips, so today's title can sit beside a past answer.
-- Jira's own AI summary and linked-items box, on the same page, show today's data.
-- The agent runs inside Rovo, which attaches the open ticket as context (at least its current title and status; how much more isn't known) and may have other Rovo abilities. It's told to use only our action's result, and a model can break that.
-- Jira keeps no old comment text, so a comment edited later is withheld rather than guessed.
-
-## Screens
-
-Real screenshots of the live panel, on sample data.
-
-**Rewound to the day of the decision:**
-
-![The panel rewound to May 14, 2026](docs/rewind-may-14.png)
-
-**Who wasn't there, and what they'd already written:**
-
-![People not in the conversation, and dated comments on earlier tickets](docs/on-record.png)
-
-**A decision that's still open:**
-
-![The panel on an open decision, headed Before you decide](docs/before-you-decide.png)
+You can also ask **Ask the Past**, an agent in Atlassian's Rovo chat, what should have been asked on that day.
 
 ## Try it
 
-**Install and usage:** [app/README.md](app/README.md).
+You need Git and Node 24. There is nothing to install and no account to set up.
 
-## What's where
+```sh
+git clone https://github.com/vjb/knew-then.git
+cd knew-then/app
+npm run demo
+```
 
-| Path | What |
-|---|---|
-| [`app/src/asof.js`](app/src/asof.js) | The rebuild: pure, tested, the heart of the date lock |
-| [`app/src/past.js`](app/src/past.js) | Reads Jira and Confluence as the viewer; the agent's actions |
-| [`app/src/frontend/index.jsx`](app/src/frontend/index.jsx) | The panel |
-| [`app/manifest.yml`](app/manifest.yml) | Forge modules and the agent's prompt |
-| [`app/seed/story.json`](app/seed/story.json) | The sample story, for Jira's JSON importer |
-| [`agent-test/`](agent-test/) | Scripts that question the agent on a live site |
+It takes a few seconds. You see what the agent would be given about one invented decision, first on May 9, then on the day it was approved, then after the outage. Last, it asks for today's date and is refused. The app's own code does the work, with a stand-in for Jira.
 
-**Tests:** `node --test` in `app/`.
+To see the panel itself, [install it on a Jira site](docs/INSTALL.md).
+
+## How it works
+
+An AI told to ignore the future may use it anyway. So the app's code removes the future before the agent gets its data.
+
+```mermaid
+flowchart LR
+  J[("Jira history")] --> R
+  C[("Confluence<br/>page versions")] --> R
+  R["<b>The chosen date</b><br/>Code undoes later changes<br/>and strips everything later"]
+  R --> P["Panel"]
+  R --> A["Ask the Past<br/>Rovo agent"]
+  S(["You move the slider"]) -->|"date"| R
+  M(["<b>Weak point</b><br/>In chat, the model<br/>picks the date"]) -->|"date"| G{"Fallen back on today,<br/>or in the future?"}
+  G -->|"no"| R
+  G -->|"yes"| X["Refused"]
+
+  style R fill:#0C2340,stroke:#0C2340,color:#FFFFFF
+  style M fill:#FFF3E0,stroke:#E65100,color:#0C2340
+```
+
+If the app can't tell when something happened, it leaves it out. A comment edited after the date keeps its author and time, but not its words. A link with no recorded start isn't shown.
+
+The panel tells you how much was hidden. The agent isn't told, because "two later comments" is already news from the future. The one exception is a comment whose words were withheld: the agent is told it was edited later, so that it doesn't guess.
+
+The weak point is the date itself. When you ask a follow-up without naming a date, the model can reach for today's, and today's ticket holds everything. The code catches that mistake and refuses. It can't catch the model choosing some other wrong date.
+
+## What's real and what's simulated
+
+The app is real and has run in Jira, as the screenshot shows. The story is invented, so it shows how the app works, not that it finds anything useful in a real team's history. The demo and the tests use a stand-in for Jira and Confluence.
+
+## Tests
+
+```sh
+npm test
+```
+
+Run it in `app/`. It rebuilds invented tickets at different dates and checks that nothing later gets through. Testing the agent needs a live site: two scripts in [`agent-test/`](agent-test/) ask it questions there, and a person reads the answers.
+
+## Limits
+
+- The live agent has been tested only on older code and one invented story. Before the date check, 3 of its 7 readable follow-up answers used later facts. After it, none of 37 did. That's [evidence](docs/results/agent/README.md), not proof.
+- The newest code has passed its tests but hasn't been deployed to a live site.
+- Rovo can show the agent today's ticket as context. The agent is told not to use it, but code can't enforce that.
+- Unlinked related tickets are found by searching Jira's current text, so some can be missed.
+- Some names and ticket keys appear as they are now, not as they were.
+- Three of the Forge packages it uses are pre-release versions.
+
+## More
+
+- [docs/PROOF.md](docs/PROOF.md): the evidence behind this page, and how to check it
+- [LESSONS.md](LESSONS.md): what went wrong and what changed
+- [AGENTS.md](AGENTS.md): the rules for changing the code
+
+## Credits and licence
+
+Built by vjb on [Atlassian Forge](https://developer.atlassian.com/platform/forge/), starting from its Jira issue panel template. Claude helped write the code and wrote the sample story. [MIT licence](LICENSE).

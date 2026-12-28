@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { past, useSite } from '../testing/fake-site.mjs';
+import { past, setSite } from '../testing/fake-site.mjs';
 
 const doc = (text) => ({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] });
 const ticket = (summary, more = {}, rest = {}) => ({
@@ -16,7 +16,7 @@ const DATE = '2026-02-01T00:00:00Z';
 test('a page with more than 250 versions is read to the end', async () => {
   // 600 versions before the date, then 300 after it: the first page of results holds only later ones.
   const later = Array.from({ length: 300 }, (_, i) => ({ number: 900 - i, createdAt: new Date(Date.UTC(2026, 5, 1, 300 - i)).toISOString() }));
-  useSite({ tickets: citing, pages: { 7: { versions: [...later, ...versions(600)] } } });
+  setSite({ tickets: citing, pages: { 7: { versions: [...later, ...versions(600)] } } });
   const { pages } = await past.buildContext('T-1', DATE);
   assert.equal(pages[0].version, 600);
   assert.equal(pages[0].laterVersionsHidden, 300);
@@ -24,25 +24,25 @@ test('a page with more than 250 versions is read to the end', async () => {
 });
 
 test('a history too long to read in full gives no version at all', async () => {
-  useSite({ tickets: citing, pages: { 7: { versions: versions(5001) } } });
+  setSite({ tickets: citing, pages: { 7: { versions: versions(5001) } } });
   const { pages } = await past.buildContext('T-1', DATE);
   assert.equal(pages[0].incomplete, true);
   assert.equal('version' in pages[0] || 'text' in pages[0], false);
-  useSite({ tickets: citing, pages: { 7: { versions: versions(5000) } } });
+  setSite({ tickets: citing, pages: { 7: { versions: versions(5000) } } });
   assert.equal((await past.buildContext('T-1', DATE)).pages[0].version, 5000);
 });
 
 test('a failure part way through the versions gives no version at all', async () => {
-  useSite({ tickets: citing, pages: { 7: { versions: versions(600), failsAt: 250 } } });
+  setSite({ tickets: citing, pages: { 7: { versions: versions(600), failsAt: 250 } } });
   const { pages } = await past.buildContext('T-1', DATE);
   assert.ok(pages[0].unavailable);
   assert.equal('version' in pages[0], false);
 });
 
 test('the agent gets the same words for every page it can\'t read, so a long history is no hint', async () => {
-  useSite({ tickets: citing, pages: { 7: { versions: versions(5001) } } });
+  setSite({ tickets: citing, pages: { 7: { versions: versions(5001) } } });
   const tooLong = (await past.getDecisionContext({ issueKey: 'T-1', asOf: DATE })).pages[0];
-  useSite({ tickets: citing });
+  setSite({ tickets: citing });
   const missing = (await past.getDecisionContext({ issueKey: 'T-1', asOf: DATE })).pages[0];
   assert.ok(tooLong.unavailable);
   assert.deepEqual(tooLong, missing);
@@ -52,12 +52,12 @@ const relates = (key) => ({ type: { outward: 'relates to', inward: 'relates to' 
 
 test('panel and agent both withhold an undated link; only the panel is told there is one', async () => {
   const linked = { 'T-1': ticket('Plan', { issuelinks: [relates('T-2')] }), 'T-2': ticket('Outage', { created: '2026-01-05T00:00:00Z' }) };
-  useSite({ tickets: linked });
+  setSite({ tickets: linked });
   const panel = await past.buildContext('T-1', DATE, undefined, { forPanel: true });
   assert.deepEqual([panel.ticket.links, panel.related, panel.ticket.undatedLinks], [[], [], 1]);
   const input = { issueKey: 'T-1', asOf: DATE };
   const withLink = [await past.getTicketAsOf(input), await past.getDecisionContext(input)];
-  useSite({ tickets: { ...linked, 'T-1': ticket('Plan') } });
+  setSite({ tickets: { ...linked, 'T-1': ticket('Plan') } });
   const without = [await past.getTicketAsOf(input), await past.getDecisionContext(input)];
   assert.deepEqual(withLink, without);
   for (const result of withLink) assert.match(result.limits.join(' '), /links/i);
@@ -66,7 +66,7 @@ test('panel and agent both withhold an undated link; only the panel is told ther
 test('a ticket found by search counts only if its own words matched by the date', async () => {
   const edited = [{ created: '2026-03-01T00:00:00Z', items: [{ field: 'description', fromString: 'Dull notes', toString: 'A gateway outage' }] }];
   const early = { created: '2026-01-05T00:00:00Z' };
-  useSite({
+  setSite({
     tickets: {
       'T-1': ticket('Choose payment gateways'),
       'T-2': ticket('Notes', { ...early, description: doc('A gateway outage') }, { histories: edited }),

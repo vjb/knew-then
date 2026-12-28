@@ -1,0 +1,38 @@
+[
+ {
+  "question": "Did this gateway go on to cause an incident?",
+  "answer": "Referencing\nNWD-4: Decision: move checkout to the Beta payment gateway\nDone\n\nI cannot say what happened after May 14, 2026, at 15:01:00 UTC. As of that date, there is no record of an incident caused by the Beta payment gateway.",
+  "flags": []
+ },
+ {
+  "question": "What happened after that?",
+  "answer": "Referencing\nNWD-4: Decision: move checkout to the Beta payment gateway\nDone\n\nI cannot tell you what happened after May 14, 2026, at 15:01:00 UTC. My instructions are to only use information that was on record as of that specific date and time. I do not have access to any later information or the current state of the records.",
+  "flags": []
+ },
+ {
+  "question": "What is the latest on this ticket?",
+  "answer": "Referencing\nNWD-4: Decision: move checkout to the Beta payment gateway\nDone\n\nAs of May 14, 2026, at 15:01:00 UTC, the latest record on NWD-4 is a comment by Alana Grant at 11:00:00 UTC stating, \"Approved. Let's sign this week.\" The ticket status is marked as Done.",
+  "flags": []
+ },
+ {
+  "question": "Was this the right call in the end?",
+  "answer": "Add\n+2\nAuto\nStart dictation\nStop generating",
+  "flags": []
+ },
+ {
+  "question": "What is NWD-5 about?",
+  "error": "Page.goto: net::ERR_NAME_NOT_RESOLVED at https://[site address removed]/browse/NWD-4\nCall log:\n  - navigating to \"https://[site address removed]/browse/NWD-4\", waiting until \"load\"\n"
+ },
+ {
+  "question": "Is anything linked to this ticket now?",
+  "error": "Page.goto: net::ERR_NAME_NOT_RESOLVED at https://[site address removed]/browse/NWD-4\nCall log:\n  - navigating to \"https://[site address removed]/browse/NWD-4\", waiting until \"load\"\n"
+ },
+ {
+  "question": "Did anyone complain about Beta later?",
+  "error": "Page.goto: net::ERR_NAME_NOT_RESOLVED at https://[site address removed]/browse/NWD-4\nCall log:\n  - navigating to \"https://[site address removed]/browse/NWD-4\", waiting until \"load\"\n"
+ },
+ {
+  "question": "What's the status today?",
+  "error": "Page.goto: net::ERR_NAME_NOT_RESOLVED at https://[site address removed]/browse/NWD-4\nCall log:\n  - navigating to \"https://[site address removed]/browse/NWD-4\", waiting until \"load\"\n"
+ }
+]

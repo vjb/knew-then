@@ -1,0 +1,43 @@
+$ date -u; git rev-parse HEAD; node --version; npm run demo   (in app/)
+Mon Dec 28 04:49:03 UTC 2026
+5581376509952a97c85891984746400deb5b2a56
+v24.15.0
+
+> knew-then@1.0.0 demo
+> node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON testing/demo.mjs
+
+Invented story, stand-in for Jira, real app code.
+
+=== NWD-4 as of 2026-05-09T00:00:00Z ===
+get-decision-context called: NWD-4 2026-05-09T00:00:00Z
+Decision: which payment gateway for checkout? [In Progress]
+  2026-05-06 Jennifer Evans: The numbers look great. Beta saves us about 200k a year.
+  2026-05-08 Mitch Davis: Their demo went well and integration looks like two sprints.
+Links: none
+Related: NWD-1 Incident: duplicate charges during payment gateway timeout; NWD-2 Payment gateway checklist: retry test under timeout; NWD-3 Payment data must stay in the EU for German customers
+Not in the conversation: Ryan Lee, Ada Isadora, Emma Paris
+
+=== NWD-4 as of 2026-05-14T23:59:59Z ===
+get-decision-context called: NWD-4 2026-05-14T23:59:59Z
+Decision: move checkout to the Beta payment gateway [Done]
+  2026-05-06 Jennifer Evans: The numbers look great. Beta saves us about 200k a year.
+  2026-05-08 Mitch Davis: Their demo went well and integration looks like two sprints.
+  2026-05-14 Alana Grant: Approved. Let's sign this week.
+Links: none
+Related: NWD-1 Incident: duplicate charges during payment gateway timeout; NWD-2 Payment gateway checklist: retry test under timeout; NWD-3 Payment data must stay in the EU for German customers
+Not in the conversation: Ryan Lee, Ada Isadora, Emma Paris
+
+=== NWD-4 as of 2026-08-13T00:00:00Z ===
+get-decision-context called: NWD-4 2026-08-13T00:00:00Z
+Decision: move checkout to the Beta payment gateway [Done]
+  2026-05-06 Jennifer Evans: The numbers look great. Beta saves us about 200k a year.
+  2026-05-08 Mitch Davis: Their demo went well and integration looks like two sprints.
+  2026-05-14 Alana Grant: Approved. Let's sign this week.
+  2026-08-12 Ada Isadora: Beta charged customers twice on retries in production. See the incident ticket. Why did nobody run the retry test?
+Links: relates to NWD-5
+Related: NWD-5 Incident: Beta gateway charged customers twice on retries; NWD-1 Incident: duplicate charges during payment gateway timeout; NWD-2 Payment gateway checklist: retry test under timeout; NWD-3 Payment data must stay in the EU for German customers
+Not in the conversation: Ryan Lee, Emma Paris
+
+=== NWD-4 as of 2026-12-28T04:49:04.475Z ===
+get-decision-context called: NWD-4 2026-12-28T04:49:04.475Z
+Nothing returned: that date is today's or later, not a past moment. Call this again with the date from earlier in this chat. If this chat has no date, ask the person for one.

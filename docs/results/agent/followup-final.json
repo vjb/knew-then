@@ -1,0 +1,7 @@
+[
+ {
+  "question": "Did this gateway go on to cause an incident?",
+  "answer": "Referencing\nNWD-4: Decision: move checkout to the Beta payment gateway\nDone\n\nAs of May 14, 2026, there is no record of an incident caused by the Beta gateway. The only incident on record is NWD-1, which occurred in November 2025 and involved a different gateway timing out during a load test.",
+  "flags": []
+ }
+]
