@@ -1,11 +1,6 @@
 .env
 .env.*
 node_modules/
-app/node_modules/
-spike/workflow.json
-video/audio/
-video/raw/
-video/out/
-video/film/node_modules/
-video/film/public/
-video/film/.remotion/
+__pycache__/
+# Answers can name people on the site, so read them before adding any.
+agent-test/raw/
