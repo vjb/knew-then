@@ -3,7 +3,7 @@
 import { registerHooks } from 'node:module';
 
 let site = { tickets: {}, found: [], pages: {} };
-export const useSite = (next) => { site = { tickets: {}, found: [], pages: {}, ...next }; };
+export const setSite = (next) => { site = { tickets: {}, found: [], pages: {}, ...next }; };
 
 const reply = (body, status = 200) => ({ ok: status < 400, status, json: async () => body });
 

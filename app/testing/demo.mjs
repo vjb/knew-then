@@ -2,7 +2,7 @@
 // The code that answers is the app's own. Jira is a stand-in, and the story (seed/story.json) is invented.
 // Usage: npm run demo, or: npm run demo -- NWD-6 2026-10-28T00:00:00Z
 import { readFileSync } from 'node:fs';
-import { past, useSite } from './fake-site.mjs';
+import { past, setSite } from './fake-site.mjs';
 
 // The story has a placeholder where Jira needs each person's account ID, such as ACCOUNT-ID-OF-ADA-ISADORA.
 const nameOf = (id) => id.replace('ACCOUNT-ID-OF-', '').split('-').map((w) => w[0] + w.slice(1).toLowerCase()).join(' ');
@@ -21,7 +21,7 @@ const tickets = Object.fromEntries(issues.map((issue, i) => [`NWD-${i + 1}`, {
 
 const show = async (issueKey, asOf) => {
   // The stand-in's search returns every other ticket; the app decides which of them count.
-  useSite({ tickets, found: Object.keys(tickets).filter((k) => k !== issueKey) });
+  setSite({ tickets, found: Object.keys(tickets).filter((k) => k !== issueKey) });
   console.log(`\n=== ${issueKey} as of ${asOf} ===`);
   const { error, ticket, related = [], absent = [] } = await past.getDecisionContext({ issueKey, asOf });
   if (error || ticket.note) return console.log(error ?? ticket.note);
