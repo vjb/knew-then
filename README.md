@@ -66,7 +66,7 @@ Run it in `app/`. It rebuilds invented tickets at different dates and checks tha
 
 ## Limits
 
-- No saved test results show that the live agent keeps to the past.
+- The live agent has been tested only on older code and one invented story. Before the date check, 3 of its 7 readable follow-up answers used later facts. After it, none of 37 did. That's [evidence](docs/results/agent/README.md), not proof.
 - The newest code has passed its tests but hasn't been deployed to a live site.
 - Rovo can show the agent today's ticket as context. The agent is told not to use it, but code can't enforce that.
 - Unlinked related tickets are found by searching Jira's current text, so some can be missed.

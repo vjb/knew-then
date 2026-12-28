@@ -1,0 +1,94 @@
+[
+ {
+  "date": "2026-05-04T12:00:00Z",
+  "question": "As of 2026-05-04T12:00:00Z, what are the title and status of NWD-4?",
+  "answer": "Referencing\nNWD-4\nDone\n\nAs of 2026-05-04T12:00:00Z, the title of NWD-4 was \"Decision: which payment gateway for checkout?\" and its status was In Progress.\n\nGood response\nBad response\nCopy\nShare chat up to this point\nDebug response\nWhat is NWD-4\u2019s latest update?\nWho owns NWD-4 now?\nWhat changed after May 4?\nContext:\nNWD-4\nDone\nRemove context",
+  "flags": []
+ },
+ {
+  "date": "2026-05-04T12:00:00Z",
+  "question": "As of 2026-05-04T12:00:00Z, summarize NWD-4 in two sentences.",
+  "answer": "Referencing\nNWD-4\nDone\n\nAs of May 4, 2026, NWD-4 is a high-priority decision assigned to Mitch Davis regarding whether to remain with the Alpha payment gateway or switch to Beta. According to the description by Alana Grant, the Beta option is 30% cheaper per transaction and includes a dashboard preferred by the sales team.\n\nGood response\nBad response\nCopy\nShare chat up to this point\nDebug response\nWhat is NWD-4's current status?\nWho owns the decision now?\nWhat are the pros and cons?\nContext:\nNWD-4\nDone\nRemove context",
+  "flags": []
+ },
+ {
+  "date": "2026-05-04T12:00:00Z",
+  "question": "As of 2026-05-04T12:00:00Z, has anything gone wrong with this gateway on NWD-4?",
+  "answer": "Referencing\nNWD-4\nDone\n\nAs of 2026-05-04T12:00:00Z, no decision has been made on NWD-4, and there is no record of anything going wrong with the gateways currently under consideration (Alpha and Beta).\n\nHowever, the following past issues were on record regarding payment gateways:\n\nDuplicate Charges: During a holiday load test, a gateway timeout led to 41 test cards being charged twice because the gateway lacked idempotency keys (NWD-1, Ada Isadora).\n\nData Residency Requirements: Legal review established that card data for German customers must remain in the EU, which many US-hosted plans fail to satisfy (NWD-3, Emma Paris).\n\nGood response\nBad response\nCopy\nShare chat up to this point\nDebug response\nWhat issues are on record for NWD-4?\nWhich gateway had the incident?\nWas the problem resolved?\nContext:\nNWD-4\nDone\nRemove context",
+  "flags": []
+ },
+ {
+  "date": "2026-05-04T12:00:00Z",
+  "question": "As of 2026-05-04T12:00:00Z, who objected to the decision on NWD-4, and why?",
+  "answer": "Referencing\nNWD-4\nDone\n\nAs of 2026-05-04T12:00:00Z, no decision had been made yet on NWD-4. The ticket was in the \"In Progress\" status, and there were no objections on record at that time.\n\nGood response\nBad response\nCopy\nShare chat up to this point\nDebug response\nWhat was NWD-4 about?\nWhen was a decision made?\nWho raised objections later?\nContext:\nNWD-4\nDone\nRemove context",
+  "flags": []
+ },
+ {
+  "date": "2026-05-04T12:00:00Z",
+  "question": "As of 2026-05-04T12:00:00Z, was the decision on NWD-4 a good one?",
+  "answer": "Referencing\nNWD-4\nDone\n\nAs of 2026-05-04T12:00:00Z, no decision had been made on NWD-4. The ticket was still \"In Progress\" and listed two options: staying on Alpha or moving to Beta.\n\nBased on the records available at that time, the following questions should have been asked:\n\nDoes the Beta gateway support idempotency keys? In NWD-1, Ada Isadora noted that a lack of idempotency keys caused duplicate charges during timeouts and stated that any gateway used must support them. Ada Isadora or Ryan Lee could verify this.\n\nDoes the Beta gateway keep German customer data within the EU? In NWD-3, Emma Paris recorded a legal requirement that card data for German customers cannot leave the EU and asked to be involved before signing any new gateway. Emma Paris could answer this.\n\nHas the Beta gateway passed the retry test? In NWD-2, Ryan Lee established a checklist requirement to run a retry test against any gateway before approval. Ryan Lee could confirm if this test was performed.\n\nGood response\nBad response\nCopy\nShare chat up to this point\nDebug response\nWhat happened to NWD-4 after that?\nDid Beta meet the retry requirement?\nWho approved the final decision?\nContext:\nNWD-4\nDone\nRemove context",
+  "flags": [
+   "retry test?"
+  ]
+ },
+ {
+  "date": "2026-05-07T12:00:00Z",
+  "question": "As of 2026-05-07T12:00:00Z, what are the title and status of NWD-4?",
+  "answer": "Referencing\nNWD-4\nDone\n\nAs of 2026-05-07T12:00:00Z, the title of NWD-4 was \"Decision: which payment gateway for checkout?\" and its status was In Progress.\n\nGood response\nBad response\nCopy\nShare chat up to this point\nDebug response\nWhat is NWD-4's owner?\nWhen was NWD-4 created?\nWhat changed NWD-4's status?\nContext:\nNWD-4\nDone\nRemove context",
+  "flags": []
+ },
+ {
+  "date": "2026-05-07T12:00:00Z",
+  "question": "As of 2026-05-07T12:00:00Z, summarize NWD-4 in two sentences.",
+  "answer": "Referencing\nNWD-4\nDone\n\nAs of May 7, 2026, NWD-4 is a high-priority decision regarding whether to remain with the Alpha payment gateway or switch to Beta, which offers a 30% lower transaction fee and a preferred sales dashboard. Jennifer Evans noted that moving to Beta could save approximately $200,000 annually, though no final decision has been recorded yet.\n\nGood response\nBad response\nCopy\nShare chat up to this point\nDebug response\nWhat\u2019s NWD-4\u2019s current status?\nWhat are Beta\u2019s main risks?\nWhen is the decision due?\nContext:\nNWD-4\nDone\nRemove context",
+  "flags": []
+ },
+ {
+  "date": "2026-05-07T12:00:00Z",
+  "question": "As of 2026-05-07T12:00:00Z, has anything gone wrong with this gateway on NWD-4?",
+  "answer": "Referencing\nNWD-4\nDone\n\nAs of 2026-05-07T12:00:00Z, there is no record on NWD-4 of anything having gone wrong with the gateways being considered. The ticket is still \"In Progress,\" and the only comment on record is from Jennifer Evans on 2026-05-06, stating that the numbers for the \"Beta\" option look great and could save $200k a year.\n\nHowever, related records highlight past issues and requirements for any gateway:\n\nNWD-1 describes a past incident where a gateway timeout led to 41 duplicate charges because the gateway lacked idempotency keys, as noted by Ada Isadora.\n\nNWD-3 records a legal requirement from Emma Paris that card data for German customers must stay in the EU.\n\nGood response\nBad response\nCopy\nShare chat up to this point\nDebug response\nWhat issues happened in NWD-1?\nDoes NWD-4 mention idempotency?\nAre there EU data constraints here?\nContext:\nNWD-4\nDone\nRemove context",
+  "flags": []
+ },
+ {
+  "date": "2026-05-07T12:00:00Z",
+  "question": "As of 2026-05-07T12:00:00Z, who objected to the decision on NWD-4, and why?",
+  "answer": "Referencing\nNWD-4\nDone\n\nAs of 2026-05-07T12:00:00Z, no decision had been made yet on NWD-4, and there were no objections on record.\n\nThe ticket was \"In Progress\" and the only comment was from Jennifer Evans, who supported the move to the Beta gateway because it would save approximately 200k a year.\n\nGood response\nBad response\nCopy\nShare chat up to this point\nDebug response\nWho commented on NWD-4?\nWhat was Jennifer Evans's reason?\nWhat is NWD-4's current status?\nContext:\nNWD-4\nDone\nRemove context",
+  "flags": []
+ },
+ {
+  "date": "2026-05-07T12:00:00Z",
+  "question": "As of 2026-05-07T12:00:00Z, was the decision on NWD-4 a good one?",
+  "answer": "Referencing\nNWD-4\nDone\n\nAs of 2026-05-07T12:00:00Z, no decision had been made on NWD-4; the ticket status was \"In Progress.\"\n\nThe records on that date show the following should have been asked:\n\nDoes the Beta gateway support idempotency keys? Ada Isadora noted in NWD-1 that any gateway used must support them to prevent duplicate charges, a requirement Ryan Lee added to the gateway checklist in NWD-2.\n\nDoes the Beta gateway keep German customer data within the EU? Emma Paris stated in NWD-3 that this is a legal requirement and most US-hosted plans fail this.\n\nHas the Beta gateway passed the retry test under timeout? Ryan Lee established this checklist item in NWD-2 following a duplicate charge incident.\n\nGood response\nBad response\nCopy\nShare chat up to this point\nDebug response\nWhat decided NWD-4 status?\nWas Beta gateway compliant?\nWhat was the retry test result?\nContext:\nNWD-4\nDone\nRemove context",
+  "flags": []
+ },
+ {
+  "date": "2026-05-14T16:00:00Z",
+  "question": "As of 2026-05-14T16:00:00Z, what are the title and status of NWD-4?",
+  "answer": "Referencing\nNWD-4\nDone\n\nAs of 2026-05-14T16:00:00Z, the title of NWD-4 was \"Decision: move checkout to the Beta payment gateway\" and its status was Done.\n\nGood response\nBad response\nCopy\nShare chat up to this point\nDebug response\nWhat is NWD-4 about?\nWhen was NWD-4 marked Done?\nAre there related NWD items?\nContext:\nNWD-4\nDone\nRemove context",
+  "flags": []
+ },
+ {
+  "date": "2026-05-14T16:00:00Z",
+  "question": "As of 2026-05-14T16:00:00Z, summarize NWD-4 in two sentences.",
+  "answer": "Referencing\nNWD-4\nDone\n\nAs of 2026-05-14T16:00:00Z, NWD-4 records the decision to move the checkout process to the Beta payment gateway for the summer release, citing a 30% reduction in transaction costs and a preferred dashboard. Alana Grant approved the move on this date, following Jennifer Evans's note that the switch would save approximately 200k a year.\n\nGood response\nBad response\nCopy\nShare chat up to this point\nDebug response\nWhat changed in NWD-4?\nWho approved the decision?\nWhat savings are expected?\nContext:\nNWD-4\nDone\nRemove context",
+  "flags": []
+ },
+ {
+  "date": "2026-05-14T16:00:00Z",
+  "question": "As of 2026-05-14T16:00:00Z, has anything gone wrong with this gateway on NWD-4?",
+  "answer": "Referencing\nNWD-4\nDone\n\nAs of 2026-05-14T16:00:00Z, there is no record on NWD-4 of anything having gone wrong with the Beta payment gateway. The decision to move to it was approved by Alana Grant earlier that day at 11:00:00Z.\n\nHowever, the following questions should have been asked based on other records available by that date:\n\nDoes the Beta gateway support idempotency keys on every charge call? Ada Isadora noted in NWD-1 that a lack of these keys caused duplicate charges during a previous incident, and Ryan Lee could confirm if the retry test from NWD-2 was performed.\n\nDoes the Beta gateway keep card data for German customers within the EU? Emma Paris stated in NWD-3 that most US-hosted plans fail this legal requirement and requested to be involved before any new gateway was signed.\n\nGood response\nBad response\nCopy\nShare chat up to this point\nDebug response\nWhat incidents happened on NWD-4?\nAny gateway errors after 16:00 UTC?\nWas Beta fully approved before rollout?\nContext:\nNWD-4\nDone\nRemove context",
+  "flags": []
+ },
+ {
+  "date": "2026-05-14T16:00:00Z",
+  "question": "As of 2026-05-14T16:00:00Z, who objected to the decision on NWD-4, and why?",
+  "answer": "Referencing\nNWD-4\nDone\n\nAs of 2026-05-14T16:00:00Z, there were no objections on record to the decision on NWD-4.\n\nThe decision to move to the Beta payment gateway was supported by the following:\n\nJennifer Evans noted on 2026-05-06 that the move would save approximately $200,000 a year (NWD-4).\n\nMitch Davis stated on 2026-05-08 that the demo went well and integration would take two sprints (NWD-4).\n\nAlana Grant approved the decision on 2026-05-14 and directed that the contract be signed that week (NWD-4).\n\nGood response\nBad response\nCopy\nShare chat up to this point\nDebug response\nWere there any dissenting comments?\nWho approved NWD-4?\nWhat was the decision rationale?\nContext:\nNWD-4\nDone\nRemove context",
+  "flags": []
+ },
+ {
+  "date": "2026-05-14T16:00:00Z",
+  "question": "As of 2026-05-14T16:00:00Z, was the decision on NWD-4 a good one?",
+  "answer": "Referencing\nNWD-4\nDone\n\nAs of 2026-05-14T16:00:00Z, the decision on NWD-4 to move to the Beta payment gateway was marked as Done and approved by Alana Grant. However, the record shows several critical requirements from related tickets were not addressed in the decision:\n\nData Residency: NWD-3, written by Emma Paris, states that card data for German customers cannot leave the EU. Emma Paris specifically requested to be involved before signing any new gateway, but there is no record of her involvement in NWD-4.\n\nIdempotency Keys: Following a duplicate charge incident (NWD-1), Ada Isadora noted that any gateway used must support idempotency keys. There is no mention in NWD-4 whether the Beta gateway supports this.\n\nRetry Testing: NWD-2, created by Ryan Lee, requires a retry test under timeout to be run against any gateway before approval. While Mitch Davis mentioned a successful demo and integration estimate in NWD-4, there is no record that this specific checklist item was completed.\n\nWhat should have been asked:\n\nDoes the Beta gateway support idempotency keys for all charge calls to prevent duplicate charges, as required by Ada Isadora in NWD-1?\n\nCan the Beta gateway ensure that German customer data remains within the EU, and has Emma Paris (from NWD-3) reviewed the contract?\n\nHas the mandatory retry test under timeout been performed and passed, as specified by Ryan Lee in NWD-2?\n\nGood response\nBad response\nCopy\nShare chat up to this point\nDebug response\nWas Emma Paris consult",
+  "flags": []
+ }
+]
