@@ -1,6 +1,6 @@
 $ date -u; git rev-parse HEAD; node --version; npm run demo   (in app/)
-Mon Dec 28 04:36:59 UTC 2026
-d93853eaec47f81f950d5919ea93afac890c3fa1
+Mon Dec 28 04:49:03 UTC 2026
+5581376509952a97c85891984746400deb5b2a56
 v24.15.0
 
 > knew-then@1.0.0 demo
@@ -38,6 +38,6 @@ Links: relates to NWD-5
 Related: NWD-5 Incident: Beta gateway charged customers twice on retries; NWD-1 Incident: duplicate charges during payment gateway timeout; NWD-2 Payment gateway checklist: retry test under timeout; NWD-3 Payment data must stay in the EU for German customers
 Not in the conversation: Ryan Lee, Emma Paris
 
-=== NWD-4 as of 2026-12-28T04:37:00.484Z ===
-get-decision-context called: NWD-4 2026-12-28T04:37:00.484Z
+=== NWD-4 as of 2026-12-28T04:49:04.475Z ===
+get-decision-context called: NWD-4 2026-12-28T04:49:04.475Z
 Nothing returned: that date is today's or later, not a past moment. Call this again with the date from earlier in this chat. If this chat has no date, ask the person for one.
